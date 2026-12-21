@@ -73,8 +73,9 @@ function initialize_invariant(
     return SumInvariant(coefficients, total, op, val)
 end
 
-invariant_value(invariant::SumInvariant) =
+function invariant_value(invariant::SumInvariant)
     Float64(!invariant.operator(invariant.total, invariant.target))
+end
 
 @inline function _sum_delta(invariant::SumInvariant, changes::Union{Tuple, AbstractVector})
     delta = zero(invariant.total)
@@ -112,11 +113,11 @@ end
     e = USUAL_CONSTRAINTS[:sum] |> penalty_f
     vs = Constraints.concept_vs_penalty
 
-    @test c(Int[]; val=0)
-    @test c([3,-2]; pair_vars=[2,4], val=-2)
-    @test c([3,-2]; pair_vars=[4], val=4)
-    @test c([1.5,2.0]; val=3.5)
-    @test c([typemax(Int),1]; val=typemin(Int))
+    @test c(Int[]; val = 0)
+    @test c([3, -2]; pair_vars = [2, 4], val = -2)
+    @test c([3, -2]; pair_vars = [4], val = 4)
+    @test c([1.5, 2.0]; val = 3.5)
+    @test c([typemax(Int), 1]; val = typemin(Int))
 
     @test c([1, 2, 3, 4, 5]; op = ==, val = 15)
     @test !c([1, 2, 3, 4, 5]; op = ==, val = 2)
@@ -132,7 +133,8 @@ end
 @testitem "Incremental Sum" tags=[:constraints, :sum, :invariant] begin
     import Test: @inferred, @test, @test_throws
 
-    penalty = bind_penalty(Constraints.make_penalty(:sum); op = ==, pair_vars = [2, 3, 4], val = 20)
+    penalty = bind_penalty(
+        Constraints.make_penalty(:sum); op = ==, pair_vars = [2, 3, 4], val = 20)
     invariant = initialize_invariant(penalty, [1, 2, 3])
     change = InvariantChange(1, 1, 2)
 
@@ -146,7 +148,7 @@ end
         :sum, Constraints.concept(:sum); penalty = 5)
     penalized = initialize_invariant(
         bind_penalty(weighted_penalty; op = ==, pair_vars = [2, 3, 4], val = 20),
-        [1, 2, 3],
+        [1, 2, 3]
     )
     @test supports_incremental(weighted_penalty)
     @test @inferred(invariant_value(penalized)) == 0.0
@@ -157,7 +159,7 @@ end
     @test rebuild_invariant!(invariant, [2, 0, 4]) == 0.0
     @test_throws DimensionMismatch initialize_invariant(
         bind_penalty(Constraints.make_penalty(:sum); op = ==, pair_vars = [1], val = 1),
-        [1, 2],
+        [1, 2]
     )
 
     coefficients = [2, -1, 3, 4]
@@ -176,7 +178,7 @@ end
         end
         changes = (
             InvariantChange(1, values[1], values[3]),
-            InvariantChange(3, values[3], values[1]),
+            InvariantChange(3, values[3], values[1])
         )
         candidate = copy(values)
         candidate[1], candidate[3] = candidate[3], candidate[1]

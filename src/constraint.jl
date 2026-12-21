@@ -46,7 +46,8 @@ struct ConceptPenalty{S, F <: Function, P <: Real, W} <: Function
     concept::F
     penalty::P
 
-    function ConceptPenalty{S, F, P, W}(concept::F, penalty::P) where {
+    function ConceptPenalty{S, F, P, W}(
+            concept::F, penalty::P) where {
             S, F <: Function, P <: Real, W}
         value = Float64(penalty)
         isfinite(value) && value > 0 || throw(ArgumentError(
@@ -59,11 +60,15 @@ struct ConceptPenalty{S, F <: Function, P <: Real, W} <: Function
     end
 end
 
-ConceptPenalty{S}(concept::F, penalty::P, ::Val{W}) where {
-    S, F <: Function, P <: Real, W} = ConceptPenalty{S, F, P, Val{W}}(concept, penalty)
+function ConceptPenalty{S}(
+        concept::F, penalty::P, ::Val{W}) where {
+        S, F <: Function, P <: Real, W}
+    ConceptPenalty{S, F, P, Val{W}}(concept, penalty)
+end
 
-ConceptPenalty{S}(concept::F) where {S, F <: Function} =
+function ConceptPenalty{S}(concept::F) where {S, F <: Function}
     ConceptPenalty{S}(concept, 1.0, Val(true))
+end
 
 function ConceptPenalty{S}(concept::F, penalty::P) where {
         S, F <: Function, P <: Real}
@@ -75,7 +80,8 @@ function ConceptPenalty(symb::Symbol, concept::F; penalty::Real = 1.0) where {F 
     ConceptPenalty{symb}(concept, penalty)
 end
 
-function ConceptPenalty(symb::Symbol, concept::F, penalty::P) where {
+function ConceptPenalty(
+        symb::Symbol, concept::F, penalty::P) where {
         F <: Function, P <: Real}
     ConceptPenalty{symb}(concept, penalty)
 end
@@ -97,7 +103,8 @@ Build an exact cost from a Boolean concept. The weight is finite, strictly posit
 unit by default. The symbolic identity is carried by the concrete type so registered
 constraints may attach incremental invariants without a second public concept type.
 """
-function concept_penalty(symb::Symbol, concept::F; penalty::Real = 1.0) where {F <: Function}
+function concept_penalty(
+        symb::Symbol, concept::F; penalty::Real = 1.0) where {F <: Function}
     return ConceptPenalty(symb, concept, penalty)
 end
 

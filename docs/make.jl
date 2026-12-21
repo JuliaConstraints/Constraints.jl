@@ -10,6 +10,6 @@ makedocs(;
         "Getting started" => "index.md",
         "Evaluating moves" => "moves.md",
         "Performance" => "performance.md",
-        "Evaluation API" => "reference.md",
-    ],
+        "Evaluation API" => "reference.md"
+    ]
 )

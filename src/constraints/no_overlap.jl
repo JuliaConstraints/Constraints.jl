@@ -143,8 +143,14 @@ mutable struct NoOverlapInvariant{O <: AbstractVector, L <: AbstractVector} <:
 end
 
 supports_incremental(::ConceptPenalty{:no_overlap, F, P, Val{true}}) where {F, P} = true
-supports_incremental(::ConceptPenalty{:no_overlap_no_zero, F, P, Val{true}}) where {F, P} = true
-supports_incremental(::ConceptPenalty{:no_overlap_with_zero, F, P, Val{true}}) where {F, P} = true
+function supports_incremental(::ConceptPenalty{
+        :no_overlap_no_zero, F, P, Val{true}}) where {F, P}
+    true
+end
+function supports_incremental(::ConceptPenalty{
+        :no_overlap_with_zero, F, P, Val{true}}) where {F, P}
+    true
+end
 
 @inline function _tasks_overlap(origin_i, length_i, origin_j, length_j, zero_ignored)
     zero_ignored && (iszero(length_i) || iszero(length_j)) && return false
@@ -157,7 +163,7 @@ end
         dimensions::Int,
         first_task::Int,
         second_task::Int,
-        zero_ignored::Bool,
+        zero_ignored::Bool
 )
     first_offset = (first_task - 1) * dimensions
     second_offset = (second_task - 1) * dimensions
@@ -186,7 +192,7 @@ function _count_overlaps(origins, lengths, dimensions::Int, zero_ignored)
                 dimensions,
                 first_task,
                 second_task,
-                zero_ignored,
+                zero_ignored
             )
         end
     end
@@ -236,31 +242,36 @@ function _initialize_no_overlap(penalty, values;
         binary,
         overlaps,
         zeros(UInt32, tasks),
-        zero(UInt32),
+        zero(UInt32)
     )
 end
 
-function initialize_invariant(penalty::ConceptPenalty{:no_overlap, F, P, Val{true}}, values;
+function initialize_invariant(
+        penalty::ConceptPenalty{:no_overlap, F, P, Val{true}}, values;
         X = nothing, pair_vars = ones(eltype(values), length(values)), dim = 1,
         bool = true) where {F, P}
     return _initialize_no_overlap(penalty, values; X, pair_vars, dim, bool)
 end
 
-function initialize_invariant(penalty::ConceptPenalty{:no_overlap_no_zero, F, P, Val{true}}, values;
+function initialize_invariant(
+        penalty::ConceptPenalty{:no_overlap_no_zero, F, P, Val{true}}, values;
         X = nothing, pair_vars = ones(eltype(values), length(values)), dim = 1) where {F, P}
     return _initialize_no_overlap(penalty, values; X, pair_vars, dim, bool = true)
 end
 
-function initialize_invariant(penalty::ConceptPenalty{:no_overlap_with_zero, F, P, Val{true}}, values;
+function initialize_invariant(
+        penalty::ConceptPenalty{:no_overlap_with_zero, F, P, Val{true}}, values;
         X = nothing, pair_vars = ones(eltype(values), length(values)), dim = 1) where {F, P}
     return _initialize_no_overlap(penalty, values; X, pair_vars, dim, bool = false)
 end
 
-@inline _no_overlap_value(invariant::NoOverlapInvariant, overlaps) =
-    invariant.binary ? Float64(!iszero(overlaps)) : Float64(overlaps)
+@inline _no_overlap_value(invariant::NoOverlapInvariant, overlaps) = invariant.binary ?
+                                                                     Float64(!iszero(overlaps)) :
+                                                                     Float64(overlaps)
 
-invariant_value(invariant::NoOverlapInvariant) =
+function invariant_value(invariant::NoOverlapInvariant)
     _no_overlap_value(invariant, invariant.overlaps)
+end
 
 function _next_changed_generation!(invariant::NoOverlapInvariant, changes)
     generation = if invariant.generation == typemax(UInt32)
@@ -293,7 +304,7 @@ function _affected_overlaps(invariant::NoOverlapInvariant, generation)
                 invariant.dimensions,
                 first_task,
                 second_task,
-                invariant.zero_ignored,
+                invariant.zero_ignored
             )
         end
     end
@@ -357,7 +368,7 @@ function rebuild_invariant!(invariant::NoOverlapInvariant, values)
         invariant.origins,
         invariant.lengths,
         invariant.dimensions,
-        invariant.zero_ignored,
+        invariant.zero_ignored
     )
     return invariant_value(invariant)
 end
@@ -433,7 +444,7 @@ end
         end
         changes = (
             InvariantChange(1, origins[1], origins[3]),
-            InvariantChange(3, origins[3], origins[1]),
+            InvariantChange(3, origins[3], origins[1])
         )
         candidate = copy(origins)
         candidate[1], candidate[3] = candidate[3], candidate[1]
@@ -461,7 +472,8 @@ end
           multidimensional([0, 0, 0, 2])
 end
 
-@testitem "Incremental noOverlap conflict penalty preserves its gradient" tags=[:constraints, :no_overlap, :invariant] begin
+@testitem "Incremental noOverlap conflict penalty preserves its gradient" tags=[
+    :constraints, :no_overlap, :invariant] begin
     import Test: @test
 
     penalty = penalty_f(:no_overlap, :pair_conflicts)
@@ -481,7 +493,7 @@ end
         penalty;
         pair_vars = [2, 2, 2, 2],
         dim = 2,
-        bool = true,
+        bool = true
     )
     box_values = [0, 0, 1, 1]
     box_invariant = initialize_invariant(box_penalty, box_values)

@@ -185,7 +185,8 @@ end
     return count
 end
 
-mutable struct AllDifferentInvariant{T, I <: AbstractSet{T}, D <: AbstractDict{T, Int}} <: AbstractInvariant
+mutable struct AllDifferentInvariant{T, I <: AbstractSet{T}, D <: AbstractDict{T, Int}} <:
+               AbstractInvariant
     counts::D
     ignored::I
     duplicates::Int
@@ -206,10 +207,12 @@ function _ignored_values(::Type{T}, values) where {T}
 end
 
 function initialize_invariant(
-        ::ConceptPenalty{:all_different, F, P, Val{true}}, values; X = nothing, vals = nothing) where {F, P}
+        ::ConceptPenalty{:all_different, F, P, Val{true}}, values; X = nothing, vals = nothing) where {
+        F, P}
     T = eltype(values)
     ignored = _ignored_values(T, vals)
-    counts = T === Int && values isa AbstractVector ? _IntFrequencies(length(values)) : Dict{T, Int}()
+    counts = T === Int && values isa AbstractVector ? _IntFrequencies(length(values)) :
+             Dict{T, Int}()
     duplicates = 0
     for value in values
         value in ignored && continue
@@ -270,7 +273,8 @@ end
 end
 
 @inline function candidate_value(invariant::AllDifferentInvariant, change::InvariantChange)
-    return Float64(!iszero(invariant.duplicates + _duplicate_delta(invariant, change, nothing)))
+    return Float64(!iszero(invariant.duplicates +
+                           _duplicate_delta(invariant, change, nothing)))
 end
 
 function candidate_value(
@@ -392,18 +396,21 @@ end
     function double_sweep(state)
         total = 0.0
         for k in 65:10064
-            total += candidate_value(state, (InvariantChange(1, 1, k), InvariantChange(2, 2, k)))
+            total += candidate_value(
+                state, (InvariantChange(1, 1, k), InvariantChange(2, 2, k)))
         end
         return total
     end
     @test double_sweep(state) == 10000.0
     @test (@allocated double_sweep(state)) == 0
-    @test_throws KeyError candidate_value(state, (InvariantChange(1, 1, 100),
-        InvariantChange(2, -1, 1)))
+    @test_throws KeyError candidate_value(
+        state, (InvariantChange(1, 1, 100),
+            InvariantChange(2, -1, 1)))
     @test state.counts == Dict(i => 1 for i in 1:64)
     @test candidate_value(state, ()) == 0.0
-    @test candidate_value(strings, (InvariantChange(1, "a", "c"),
-        InvariantChange(2, "b", "c"))) == 1.0
+    @test candidate_value(
+        strings, (InvariantChange(1, "a", "c"),
+            InvariantChange(2, "b", "c"))) == 1.0
 
     # Sequential moves may revisit the same position, remove the last copy
     # of a key, or interact through an ignored value.
@@ -480,7 +487,7 @@ end
         for first in eachindex(values), second in (first + 1):length(values)
             changes = (
                 InvariantChange(first, values[first], values[second]),
-                InvariantChange(second, values[second], values[first]),
+                InvariantChange(second, values[second], values[first])
             )
             candidate = copy(values)
             candidate[first], candidate[second] = candidate[second], candidate[first]

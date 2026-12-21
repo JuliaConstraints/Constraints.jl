@@ -69,7 +69,7 @@ using Test, Constraints
         @test repair([0.0, 0.0, -0.0]) == 1.0
         @test pairs([0.0, 0.0, -0.0]) == 1.0
         for values in ([0.0, -0.0], [NaN, NaN], [NaN, 1.0, NaN], [0.0, 0.0, -0.0],
-                [1.0, -0.0, 0.0, NaN], Float64[], [0.0, NaN, -0.0, NaN])
+            [1.0, -0.0, 0.0, NaN], Float64[], [0.0, NaN, -0.0, NaN])
             for vals in (nothing, [0.0], [NaN], [-0.0])
                 @test repair(values; vals) == reference_repair(values; vals)
                 @test pairs(values; vals) == reference_pairs(values; vals)
@@ -87,7 +87,7 @@ using Test, Constraints
             end
         end
         for values in (["a", "b", "a"], Any[1, 1.0, "a", "a"], (1, 2, 1, 3),
-                (i for i in [1, 2, 1]))
+            (i for i in [1, 2, 1]))
             for vals in (nothing, [1], ["a"])
                 @test repair(values; vals) == reference_repair(values; vals)
                 @test pairs(values; vals) == reference_pairs(values; vals)
@@ -150,7 +150,7 @@ end
         (Float64[0.0, 0.0, -0.0], [-0.0]),
         (Float64[0.0, NaN, -0.0, NaN], [0.0 NaN; -0.0 1.0]),
         (Any[0.0, -0.0, NaN], Any[0.0]),
-        ([0, 0, 1], [-0.0]),
+        ([0, 0, 1], [-0.0])
     )
     # The reference filters vals with ==, while allunique and Dict use isequal.
     for (values, vals) in cases, penalty in penalties
@@ -200,7 +200,7 @@ end
                 for input in (values, view(padded, 2:(n + 1)),
                     Iterators.filter(_ -> true, values))
                     @test Constraints._nvalues_count(input, vals) ==
-                        reference_count(values, vals)
+                          reference_count(values, vals)
                 end
             end
         end
@@ -217,11 +217,11 @@ end
         @test Constraints._nvalues_count([NaN, NaN], [NaN]) == 1
         @test Constraints._nvalues_count([NaN, 1.0, NaN], [1.0]) == 1
         for values in ([0.0, -0.0], [NaN, NaN], [NaN, 1.0, NaN], [0.0, 0.0, -0.0],
-                [1.0, -0.0, 0.0, NaN], Float64[], [0.0, NaN, -0.0, NaN],
-                Any[1, 1.0, "a", "a"], Any[0, -0.0, NaN], [0, 0, 1])
+            [1.0, -0.0, 0.0, NaN], Float64[], [0.0, NaN, -0.0, NaN],
+            Any[1, 1.0, "a", "a"], Any[0, -0.0, NaN], [0, 0, 1])
             for vals in (nothing, [0.0], [NaN], [-0.0], [1], ["a"], [0])
                 @test Constraints._nvalues_count(values, vals) ==
-                    reference_count(values, vals)
+                      reference_count(values, vals)
             end
         end
     end
@@ -235,20 +235,20 @@ end
             large = [typemax(Int) - i for i in 1:n]
             for values in (dense, distinct, large), vals in (nothing, [1], [typemax(Int)])
                 @test Constraints._nvalues_count(values, vals) ==
-                    reference_count(values, vals)
+                      reference_count(values, vals)
             end
         end
         for values in ((1, 2, 1, 3), (i for i in [1, 2, 1]), [1 2; 1 3],
-                ["a", "b", "a"], Any[1, 1.0, "a", "a"], [big(2)^100, big(2)^100, 1],
-                [0x01, 0x01, 0x02])
+            ["a", "b", "a"], Any[1, 1.0, "a", "a"], [big(2)^100, big(2)^100, 1],
+            [0x01, 0x01, 0x02])
             for vals in (nothing, [1], ["a"])
                 @test Constraints._nvalues_count(values, vals) ==
-                    reference_count(values, vals)
+                      reference_count(values, vals)
             end
         end
         for vals in ([1 2; 3 4], (0, 2), (v for v in [0, 2]))
             @test Constraints._nvalues_count([0, 1, 2, 1, 3], vals) ==
-                reference_count([0, 1, 2, 1, 3], vals)
+                  reference_count([0, 1, 2, 1, 3], vals)
         end
     end
 
@@ -259,12 +259,13 @@ end
             values = collect(assignment)
             for vals in (nothing, [0], [0, 1, 2]), op in (==, !=, <, <=, >, >=),
                 target in 0:3
+
                 kept = reference_count(values, vals)
                 @test Constraints._nvalues_count(values, vals) == kept
                 @test iszero(penalty(values; vals, op, val = target)) == op(kept, target)
                 @test nvalues_concept(values; op, val = target, vals) == op(kept, target)
                 @test Constraints.xcsp_nvalues(values, (op, target), vals) ==
-                    op(kept, target)
+                      op(kept, target)
             end
         end
     end

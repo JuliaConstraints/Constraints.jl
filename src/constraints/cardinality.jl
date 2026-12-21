@@ -88,10 +88,9 @@ end
 end
 
 @inline _cardinality_concept_accepts(count, ::Val{1}, vals, index) = count == 1
-@inline _cardinality_concept_accepts(count, ::Val{2}, vals, index) =
-    count == vals[index, 2]
-@inline _cardinality_concept_accepts(count, ::Val, vals, index) =
-    count in vals[index, 2]:(vals[index, 2] <= vals[index, 3] ? 1 : -1):vals[index, 3]
+@inline _cardinality_concept_accepts(count, ::Val{2}, vals, index) = count == vals[index, 2]
+@inline _cardinality_concept_accepts(count, ::Val, vals, index) = count in vals[index, 2]:(vals[
+    index, 2] <= vals[index, 3] ? 1 : -1):vals[index, 3]
 
 @inline function _cardinality_concept_use_scan(x, vals)
     vals isa AbstractMatrix && size(vals, 2) > 0 || return false
@@ -182,7 +181,8 @@ end
     @test vs(co, eo, [8, 5, 10, 10]; vals = [2 0 1; 5 1 3; 10 2 3])
 end
 
-@testitem "Cardinality matrix kernels" tags=[:usual, :constraints, :cardinality, :penalties, :oracle] begin
+@testitem "Cardinality matrix kernels" tags=[
+    :usual, :constraints, :cardinality, :penalties, :oracle] begin
     import Test: @test, @test_throws
 
     c = concept(:cardinality)
@@ -199,7 +199,7 @@ end
         else
             vals[:, 2]
         end
-        return Constraints.xcsp_cardinality(; list=x, values, occurs, closed)
+        return Constraints.xcsp_cardinality(; list = x, values, occurs, closed)
     end
 
     function penalty_reference(values, vals, closed)
@@ -247,13 +247,13 @@ end
         [0 2 1; 1 1 3],
         [0 1 1 99; 1 2 2 -4],
         [0 1; 0 2],
-        reshape(Int[], 0, 3),
+        reshape(Int[], 0, 3)
     )
     for vals in tables, closed in (false, true), n in 0:3
         for assignment in Iterators.product(ntuple(_ -> 0:3, n)...)
             x = collect(assignment)
-            @test c(x; vals=vals, bool=closed) == concept_reference(x, vals, closed)
-            @test p(x; vals=vals, bool=closed) == penalty_reference(x, vals, closed)
+            @test c(x; vals = vals, bool = closed) == concept_reference(x, vals, closed)
+            @test p(x; vals = vals, bool = closed) == penalty_reference(x, vals, closed)
         end
     end
 
@@ -267,20 +267,20 @@ end
         (collect(1:52), boundary),
         ([0.0, -0.0, NaN], float_vals),
         (["a", "x"], Any["a" 1; "b" 2]),
-        ((0, 1, 2, 1), tables[3]),
+        ((0, 1, 2, 1), tables[3])
     )
     for (x, vals) in cases, closed in (false, true)
-        @test c(x; vals=vals, bool=closed) == concept_reference(x, vals, closed)
-        @test p(x; vals=vals, bool=closed) == penalty_reference(x, vals, closed)
+        @test c(x; vals = vals, bool = closed) == concept_reference(x, vals, closed)
+        @test p(x; vals = vals, bool = closed) == penalty_reference(x, vals, closed)
     end
     for f in (c, unit, p)
-        @test_throws BoundsError f([1]; vals=zeros(Int, 2, 0), bool=true)
+        @test_throws BoundsError f([1]; vals = zeros(Int, 2, 0), bool = true)
     end
 
     function allocated_bytes(f, x, vals)
-        f(x; vals=vals, bool=true)
-        f(x; vals=vals, bool=true)
-        return @allocated f(x; vals=vals, bool=true)
+        f(x; vals = vals, bool = true)
+        f(x; vals = vals, bool = true)
+        return @allocated f(x; vals = vals, bool = true)
     end
     allocation_tables = (tables[1], tables[2], tables[3], tables[5])
     for n in (3, 12, 48), vals in allocation_tables, f in (c, unit, p)

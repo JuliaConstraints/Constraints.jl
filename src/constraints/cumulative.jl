@@ -165,7 +165,8 @@ function _cumulative_value!(invariant::CumulativeInvariant)
     return 0.0
 end
 
-function initialize_invariant(penalty::ConceptPenalty{:cumulative, F, P, Val{true}}, values;
+function initialize_invariant(
+        penalty::ConceptPenalty{:cumulative, F, P, Val{true}}, values;
         X = nothing,
         pair_vars = ones(eltype(values), (2, length(values))),
         op = ≤,
@@ -268,7 +269,6 @@ end
         @test supports_incremental(invariant)
         @test @inferred(invariant_value(invariant)) == bound(origins)
         for position in eachindex(origins), replacement in 0:3
-
             change = InvariantChange(position, origins[position], replacement)
             candidate = copy(origins)
             candidate[position] = replacement

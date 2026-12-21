@@ -244,7 +244,8 @@ function constraints_parameters(C = USUAL_CONSTRAINTS)
     @static if pkgversion(PrettyTables) >= v"3"
         highlighter = TextHighlighter((_, row, _) -> iseven(row);
             background = :bright_blue, foreground = :black)
-        style = TextTableStyle(; first_line_column_label = Face(; foreground = :yellow, weight = :bold))
+        style = TextTableStyle(;
+            first_line_column_label = Face(; foreground = :yellow, weight = :bold))
         return pretty_table(df;
             highlighters = [highlighter], style,
             title = "Available parameters per constraint (× -> required, o -> optional)",
@@ -278,8 +279,9 @@ end
     @test any(schema -> get(schema, :val, true) == false, sum_spec.schemas)
     @test no_overlap.external_names.xcsp3 == "noOverlap"
     @test no_overlap.capabilities.incremental
-    @test all(spec -> spec.capabilities.parse && spec.capabilities.solve &&
-                      spec.capabilities.validate,
+    @test all(
+        spec -> spec.capabilities.parse && spec.capabilities.solve &&
+                    spec.capabilities.validate,
         (all_different, sum_spec, no_overlap))
     @test_throws KeyError constraint_spec(:not_registered)
     @test_throws KeyError constraint_spec(:sum; version = v"99.0.0")
@@ -308,7 +310,8 @@ function constraints_descriptions(C = USUAL_CONSTRAINTS)
     sort!(df)
 
     @static if pkgversion(PrettyTables) >= v"3"
-        style = TextTableStyle(; first_line_column_label = Face(; foreground = :yellow, weight = :bold))
+        style = TextTableStyle(;
+            first_line_column_label = Face(; foreground = :yellow, weight = :bold))
         table_format = TextTableFormat(; horizontal_lines_at_data_rows = :all)
         return pretty_table(df; style, table_format, alignment = :l,
             auto_wrap = true, line_breaks = true, fixed_data_column_widths = [0, 80],

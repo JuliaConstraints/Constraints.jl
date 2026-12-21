@@ -57,8 +57,10 @@ function _core_rank(list, index, predicate, rank)
 end
 
 core_satisfied(::Val{:intension}, a) = Bool(a.expression)
-core_satisfied(::Val{:clause}, a) =
-    all(value -> value in (0, 1), a.list) && any(value == positive for (value, positive) in zip(a.list, a.positive))
+function core_satisfied(::Val{:clause}, a)
+    all(value -> value in (0, 1), a.list) &&
+        any(value == positive for (value, positive) in zip(a.list, a.positive))
+end
 
 _core_logical_truth(a) = [iszero(child.template(child.list)) for child in a.children]
 core_satisfied(::Val{:and}, a) = all(_core_logical_truth(a))
@@ -76,36 +78,36 @@ function core_satisfied(::Val{:if_then_else}, a)
 end
 
 function core_satisfied(::Val{:all_equal}, a)
-    values = filter(!in(get(a,:except,())),a.list)
-    return isempty(values) || all(==(first(values)),values)
+    values = filter(!in(get(a, :except, ())), a.list)
+    return isempty(values) || all(==(first(values)), values)
 end
 
 @testitem "Core allEqual exceptions are not discarded" default_imports=false begin
     using Test
     import Constraints as C
-    @test C.core_satisfied(Val(:all_equal),(;list=[0,1,1],except=[0]))
-    @test !C.core_satisfied(Val(:all_equal),(;list=[0,1,2],except=[0]))
-    @test C.core_satisfied(Val(:all_equal),(;list=[0,0,0],except=[0]))
-    @test C.core_satisfied(Val(:all_equal),(;list=Int[],except=[0]))
-    @test !C.core_satisfied(Val(:all_equal),(;list=[0,1,1]))
-    evaluator=C.CoreEvaluator(Val(:all_equal))
-    @test iszero(evaluator((;list=[0,1,1],except=[0])))
-    @test !iszero(evaluator((;list=[0,1,2],except=[0])))
+    @test C.core_satisfied(Val(:all_equal), (; list = [0, 1, 1], except = [0]))
+    @test !C.core_satisfied(Val(:all_equal), (; list = [0, 1, 2], except = [0]))
+    @test C.core_satisfied(Val(:all_equal), (; list = [0, 0, 0], except = [0]))
+    @test C.core_satisfied(Val(:all_equal), (; list = Int[], except = [0]))
+    @test !C.core_satisfied(Val(:all_equal), (; list = [0, 1, 1]))
+    evaluator = C.CoreEvaluator(Val(:all_equal))
+    @test iszero(evaluator((; list = [0, 1, 1], except = [0])))
+    @test !iszero(evaluator((; list = [0, 1, 2], except = [0])))
 end
 function core_satisfied(::Val{:extension}, a)
     matched = any(a.tuples) do tuple
         length(tuple) == length(a.list) || throw(DimensionMismatch("table tuple arity"))
         all(eachindex(a.list)) do i
             cell = tuple[i]
-            cell === nothing || (cell isa Union{AbstractSet,AbstractUnitRange} ?
-                a.list[i] in cell : cell == a.list[i])
+            cell === nothing || (cell isa Union{AbstractSet, AbstractUnitRange} ?
+             a.list[i] in cell : cell == a.list[i])
         end
     end
     return matched == get(a, :positive, true)
 end
 
 """Immutable transition index shared by evaluations; NFA working sets remain call-local."""
-struct CoreLanguage{D,S,F}
+struct CoreLanguage{D, S, F}
     transitions::D
     start::S
     final::F
@@ -116,22 +118,23 @@ function CoreLanguage(transitions; start = nothing, final = nothing)
     destinations = Set(last(edge) for edge in transitions)
     if isnothing(start)
         roots = setdiff(sources, destinations)
-        length(roots) == 1 || throw(ArgumentError("MDD must have one root or an explicit start"))
+        length(roots) == 1 ||
+            throw(ArgumentError("MDD must have one root or an explicit start"))
         start = only(roots)
     end
     final = isnothing(final) ? setdiff(destinations, sources) : Set(final)
-    table = Dict{Tuple{Any,Any},Vector{Any}}()
-    for (source,symbol,destination) in transitions
-        following = get!(() -> Any[], table, (source,symbol))
-        destination in following || push!(following,destination)
+    table = Dict{Tuple{Any, Any}, Vector{Any}}()
+    for (source, symbol, destination) in transitions
+        following = get!(() -> Any[], table, (source, symbol))
+        destination in following || push!(following, destination)
     end
-    return CoreLanguage(table,start,final,all(v -> length(v)==1,values(table)))
+    return CoreLanguage(table, start, final, all(v -> length(v) == 1, values(table)))
 end
 function _core_accept(language::CoreLanguage, word)
     if language.deterministic
         current = language.start
         for label in word
-            following = get(language.transitions,(current,label),nothing)
+            following = get(language.transitions, (current, label), nothing)
             isnothing(following) && return false
             current = only(following)
         end
@@ -141,8 +144,8 @@ function _core_accept(language::CoreLanguage, word)
     for label in word
         empty!(following)
         for current in active
-            destinations = get(language.transitions,(current,label),nothing)
-            isnothing(destinations) || union!(following,destinations)
+            destinations = get(language.transitions, (current, label), nothing)
+            isnothing(destinations) || union!(following, destinations)
         end
         isempty(following) && return false
         active, following = following, active
@@ -150,14 +153,15 @@ function _core_accept(language::CoreLanguage, word)
     return any(v -> v in language.final, active)
 end
 function _core_accept(a)
-    a.transitions isa CoreLanguage && return _core_accept(a.transitions,a.list)
+    a.transitions isa CoreLanguage && return _core_accept(a.transitions, a.list)
     transitions = a.transitions
     sources = Set(first(edge) for edge in transitions)
     destinations = Set(last(edge) for edge in transitions)
     start = get(a, :start, nothing)
     if isnothing(start)
         roots = setdiff(sources, destinations)
-        length(roots) == 1 || throw(ArgumentError("MDD must have one root or an explicit start"))
+        length(roots) == 1 ||
+            throw(ArgumentError("MDD must have one root or an explicit start"))
         start = only(roots)
     end
     final = get(a, :final, setdiff(destinations, sources))
@@ -177,7 +181,8 @@ core_satisfied(::Val{:mdd}, a) = _core_accept(a)
 
 function core_satisfied(::Val{:sum}, a)
     if !haskey(a, :coefficients)
-        total = all(x -> x isa Integer, a.list) ? sum(big, a.list; init=big(0)) : sum(a.list)
+        total = all(x -> x isa Integer, a.list) ? sum(big, a.list; init = big(0)) :
+                sum(a.list)
         return core_condition(total, a.condition)
     end
     length(a.list) == length(a.coefficients) || throw(DimensionMismatch("sum coefficients"))
@@ -193,33 +198,44 @@ function _core_weighted_sum(list, coefficients)
                 total = Base.Checked.checked_add(total, product)
             catch error
                 error isa OverflowError || rethrow()
-                return sum((big(v) * c for (v, c) in zip(list, coefficients)); init=big(0))
+                return sum(
+                    (big(v) * c for (v, c) in zip(list, coefficients)); init = big(0))
             end
         end
         return total
     end
     if all(x -> x isa Integer, list) && all(x -> x isa Integer, coefficients)
-        return sum((big(value) * coefficient for (value, coefficient) in zip(list, coefficients)); init=big(0))
+        return sum(
+            (big(value) * coefficient for (value, coefficient) in zip(list, coefficients));
+            init = big(0))
     end
-    return sum((value * coefficient for (value, coefficient) in zip(list, coefficients)); init=0)
+    return sum(
+        (value * coefficient for (value, coefficient) in zip(list, coefficients)); init = 0)
 end
-core_satisfied(::Val{:count}, a) = core_condition(count(v -> v in a.values, a.list), a.condition)
-core_satisfied(::Val{:nvalues}, a) = core_condition(length(Set(v for v in a.list if v ∉ get(a,:except,()))), a.condition)
+function core_satisfied(::Val{:count}, a)
+    core_condition(count(v -> v in a.values, a.list), a.condition)
+end
+function core_satisfied(::Val{:nvalues}, a)
+    core_condition(length(Set(v for v in a.list if v ∉ get(a, :except, ()))), a.condition)
+end
 
 function core_satisfied(::Val{:all_different}, a)
     if haskey(a, :list)
         except = get(a, :except, ())
         return all(a.list[i] in except || a.list[i] != a.list[j]
-            for i in eachindex(a.list) for j in (i+1):length(a.list))
+        for i in eachindex(a.list) for j in (i + 1):length(a.list))
     end
     if haskey(a, :matrix)
         except = get(a, :except, ())
-        distinct(row) = length(Set(v for v in row if v ∉ except)) == count(v -> v ∉ except, row)
+        function distinct(row)
+            length(Set(v for v in row if v ∉ except)) == count(v -> v ∉ except, row)
+        end
         return all(distinct, eachrow(a.matrix)) && all(distinct, eachcol(a.matrix))
     end
     lists = a.lists
     except = get(a, :except, ())
-    return all(lists[i] in except || lists[i] != lists[j] for i in eachindex(lists) for j in (i + 1):length(lists))
+    return all(lists[i] in except || lists[i] != lists[j] for i in eachindex(lists)
+    for j in (i + 1):length(lists))
 end
 function core_satisfied(::Val{:ordered}, a)
     x = a.list
@@ -258,10 +274,13 @@ core_precedence_values(domains) = sort!(unique!(collect(Iterators.flatten(domain
     using Test
     import Constraints as C
     @test C.core_precedence_values(([0, 2], [1, 2])) == [0, 1, 2]
-    @test !C.core_satisfied(Val(:precedence), (; list = [2, 2, 2], domains = [0:2, 0:2, 0:2]))
-    @test C.core_satisfied(Val(:precedence), (; list = [0, 1, 2], domains = [0:2, 0:2, 0:2]))
+    @test !C.core_satisfied(
+        Val(:precedence), (; list = [2, 2, 2], domains = [0:2, 0:2, 0:2]))
+    @test C.core_satisfied(
+        Val(:precedence), (; list = [0, 1, 2], domains = [0:2, 0:2, 0:2]))
     @test C.core_satisfied(Val(:precedence), (; list = [2, 2], values = [2]))
-    @test !C.core_satisfied(Val(:precedence), (; list = [0, 0], values = [0, 1], covered = true))
+    @test !C.core_satisfied(
+        Val(:precedence), (; list = [0, 0], values = [0, 1], covered = true))
     @test_throws ArgumentError C.core_satisfied(Val(:precedence), (; list = [2, 2]))
 end
 
@@ -331,7 +350,8 @@ function core_satisfied(::Val{:channel}, a)
         return index != 0 && all(i -> x[i] == (i == index), eachindex(x))
     end
     y, second_start = get(a, :second, x), get(a, :second_start, start)
-    length(x) <= length(y) || throw(DimensionMismatch("first channel list must not be longer than second"))
+    length(x) <= length(y) ||
+        throw(DimensionMismatch("first channel list must not be longer than second"))
     for i in eachindex(x)
         j = _core_index(x[i], second_start, length(y))
         j != 0 && y[j] == _core_ordered_end(start, i - 1) || return false
@@ -350,7 +370,9 @@ function core_satisfied(::Val{:stretch}, a)
     i = 1
     while i <= length(x)
         j = i + 1
-        while j <= length(x) && x[j] == x[i]; j += 1; end
+        while j <= length(x) && x[j] == x[i]
+            j += 1
+        end
         key = findfirst(==(x[i]), a.values)
         isnothing(key) && return false
         (j - i) in a.widths[key] || return false
@@ -368,7 +390,7 @@ function core_satisfied(::Val{:no_overlap}, a)
     all(>=(0), lengths) || return false
     zero_ignored = get(a, :zero_ignored, true)
     if all(v -> v isa Integer, x) && all(v -> v isa Integer, lengths) &&
-            dimension > 0 && length(x) % dimension == 0
+       dimension > 0 && length(x) % dimension == 0
         if dimension == 1
             if x isa AbstractVector{Int} && lengths isa AbstractVector{Int}
                 sorted = true
@@ -380,8 +402,9 @@ function core_satisfied(::Val{:no_overlap}, a)
                     zero_ignored && iszero(width) && continue
                     if has_previous
                         sorted &= origin > previous_origin ||
-                            (origin == previous_origin && width >= previous_width)
-                        overlapping |= _core_ordered_end(previous_origin, previous_width) > origin
+                                  (origin == previous_origin && width >= previous_width)
+                        overlapping |= _core_ordered_end(previous_origin, previous_width) >
+                                       origin
                     end
                     previous_origin = origin
                     previous_width = width
@@ -389,17 +412,22 @@ function core_satisfied(::Val{:no_overlap}, a)
                 end
                 sorted && return !overlapping
             end
-            tasks = sort!([(origin, width) for (origin, width) in zip(x, lengths)
-                if !zero_ignored || !iszero(width)])
-            return all(_core_ordered_end(tasks[i-1]...) <= tasks[i][1] for i in 2:length(tasks))
+            tasks = sort!([(origin, width)
+                           for (origin, width) in zip(x, lengths)
+                           if !zero_ignored || !iszero(width)])
+            return all(_core_ordered_end(tasks[i - 1]...) <= tasks[i][1]
+            for i in 2:length(tasks))
         end
         origins = reshape(x, dimension, :)
         widths = reshape(lengths, dimension, :)
-        active = [task for task in axes(origins, 2) if !zero_ignored || !any(iszero, view(widths, :, task))]
-        for (position, i) in enumerate(active), j in view(active, 1:position-1)
+        active = [task
+                  for task in axes(origins, 2)
+                  if !zero_ignored || !any(iszero, view(widths, :, task))]
+        for (position, i) in enumerate(active), j in view(active, 1:(position - 1))
             any(1:dimension) do axis
                 _core_ordered_end(origins[axis, i], widths[axis, i]) <= origins[axis, j] ||
-                    _core_ordered_end(origins[axis, j], widths[axis, j]) <= origins[axis, i]
+                    _core_ordered_end(origins[axis, j], widths[axis, j]) <=
+                    origins[axis, i]
             end || return false
         end
         return true
@@ -408,7 +436,7 @@ function core_satisfied(::Val{:no_overlap}, a)
         bool = zero_ignored)
 end
 function _core_cumulative_int128(origins, lengths, heights, condition)
-    profile = Dict{Int128,Int128}()
+    profile = Dict{Int128, Int128}()
     for (origin, duration, height) in zip(origins, lengths, heights)
         start = max(Int128(0), Int128(origin))
         try
@@ -443,19 +471,20 @@ function core_satisfied(::Val{:cumulative}, a)
     all(>=(0), lengths) || return false
     if haskey(a, :ends)
         length(a.ends) == length(origins) || throw(DimensionMismatch("cumulative ends"))
-        all(i -> big(origins[i]) + lengths[i] == a.ends[i], eachindex(origins)) || return false
+        all(i -> big(origins[i]) + lengths[i] == a.ends[i], eachindex(origins)) ||
+            return false
     end
     start_index = get(a, :start_index, 0)
     conditions = indexed ? a.conditions : (a.condition,)
     indexed || core_condition(0, a.condition) || return false
     if !indexed && origins isa AbstractVector{Int} && lengths isa AbstractVector{Int} &&
-            heights isa AbstractVector{Int} && a.condition isa Tuple &&
-            length(a.condition) == 2 && a.condition[1] isa Symbol &&
-            a.condition[1] in (:eq, :ne, :lt, :le, :gt, :ge) && a.condition[2] isa Int
+       heights isa AbstractVector{Int} && a.condition isa Tuple &&
+       length(a.condition) == 2 && a.condition[1] isa Symbol &&
+       a.condition[1] in (:eq, :ne, :lt, :le, :gt, :ge) && a.condition[2] isa Int
         satisfied = _core_cumulative_int128(origins, lengths, heights, a.condition)
         isnothing(satisfied) || return satisfied
     end
-    events = [Dict{BigInt,Tuple{BigInt,Int}}() for _ in conditions]
+    events = [Dict{BigInt, Tuple{BigInt, Int}}() for _ in conditions]
     for (i, (origin, duration, height)) in enumerate(zip(origins, lengths, heights))
         index = indexed ? big(a.machines[i]) - start_index + 1 : 1
         1 <= index <= length(conditions) || return false
@@ -483,7 +512,7 @@ function core_satisfied(::Val{:bin_packing}, a)
     length(x) == length(sizes) || throw(DimensionMismatch("bin packing sizes"))
     all(>=(0), sizes) || return false
     all(v -> v isa Real && isfinite(v) && isinteger(v), x) || return false
-    loads = Dict{BigInt,Number}()
+    loads = Dict{BigInt, Number}()
     for (bin, size) in zip(x, sizes)
         key = BigInt(bin)
         loads[key] = get(loads, key, big(0)) + size
@@ -502,9 +531,10 @@ function core_satisfied(::Val{:bin_packing}, a)
     end
 end
 function core_satisfied(::Val{:knapsack}, a)
-    length(a.list) == length(a.weights) == length(a.profits) || throw(DimensionMismatch("knapsack data"))
+    length(a.list) == length(a.weights) == length(a.profits) ||
+        throw(DimensionMismatch("knapsack data"))
     return core_condition(_core_weighted_sum(a.list, a.weights), a.weight_condition) &&
-        core_condition(_core_weighted_sum(a.list, a.profits), a.profit_condition)
+           core_condition(_core_weighted_sum(a.list, a.profits), a.profit_condition)
 end
 
 function _core_flow_in_interval(value, bounds)
@@ -515,16 +545,18 @@ end
 function core_satisfied(::Val{:flow}, a)
     capacities = get(a, :capacities, nothing)
     weights = get(a, :weights, nothing)
-    balance = Dict{Integer,BigInt}()
+    balance = Dict{Integer, BigInt}()
     cost = big(0)
     for (i, (tail, head)) in enumerate(a.arcs)
         amount = BigInt(a.list[i])
-        isnothing(capacities) || _core_flow_in_interval(amount, capacities[i]) || return false
+        isnothing(capacities) || _core_flow_in_interval(amount, capacities[i]) ||
+            return false
         balance[tail] = get(balance, tail, big(0)) + amount
         balance[head] = get(balance, head, big(0)) - amount
         isnothing(weights) || (cost += amount * weights[i])
     end
-    all(balance[node] == required for (node, required) in zip(sort!(collect(keys(balance))), a.balance)) ||
+    all(balance[node] == required
+    for (node, required) in zip(sort!(collect(keys(balance))), a.balance)) ||
         return false
     isnothing(weights) && return true
     (; operator, operand) = a.condition
@@ -554,7 +586,7 @@ end
 function core_satisfied(::Val{:balance}, a)
     allowed = get(a, :values, nothing)
     isnothing(allowed) || all(in(allowed), a.list) || return false
-    counts = Dict{BigInt,Int}()
+    counts = Dict{BigInt, Int}()
     for value in a.list
         key = BigInt(value)
         counts[key] = get(counts, key, 0) + 1
@@ -571,11 +603,14 @@ function _core_dispersion(a, statistic)
     return core_condition(statistic(entries, total, length(entries)), a.condition)
 end
 
-core_satisfied(::Val{:spread}, a) =
+function core_satisfied(::Val{:spread}, a)
     _core_dispersion(a, (entries, total, width) -> width * sum(abs2, entries) - abs2(total))
+end
 
-core_satisfied(::Val{:deviation}, a) =
-    _core_dispersion(a, (entries, total, width) -> sum(value -> abs(width * value - total), entries))
+function core_satisfied(::Val{:deviation}, a)
+    _core_dispersion(
+        a, (entries, total, width) -> sum(value -> abs(width * value - total), entries))
+end
 
 function core_satisfied(::Val{:permutation}, a)
     left, right = a.first_list, a.second_list
@@ -593,7 +628,10 @@ function core_satisfied(::Val{:permutation}, a)
     return true
 end
 
-core_satisfied(::Val{:instantiation}, a) = length(a.list) == length(a.values) && all(i -> a.list[i] == a.values[i], eachindex(a.list))
+function core_satisfied(::Val{:instantiation}, a)
+    length(a.list) == length(a.values) &&
+        all(i -> a.list[i] == a.values[i], eachindex(a.list))
+end
 function core_satisfied(::Val{:circuit}, a)
     start = get(a, :start_index, 1)
     normalized = [_core_index(value, start, length(a.list)) for value in a.list]
@@ -606,22 +644,24 @@ end
 function core_satisfied(::Val{:slide}, a)
     lists = a.lists
     offsets, collects = a.offsets, a.collects
-    length(lists) == length(offsets) == length(collects) || throw(DimensionMismatch("slide lists"))
-    all(>(0), offsets) && all(>(0), collects) || throw(ArgumentError("positive slide offsets/collects required"))
+    length(lists) == length(offsets) == length(collects) ||
+        throw(DimensionMismatch("slide lists"))
+    all(>(0), offsets) && all(>(0), collects) ||
+        throw(ArgumentError("positive slide offsets/collects required"))
     circular = get(a, :circular, false)
     # The first list controls termination. Only circular windows wrap.
     isempty(lists) && throw(ArgumentError("slide requires at least one list"))
     any(isempty, lists) && throw(ArgumentError("slide lists must be nonempty"))
     windows = circular ? cld(length(lists[1]), offsets[1]) :
-        max(0, fld(length(lists[1]) - collects[1], offsets[1]) + 1)
+              max(0, fld(length(lists[1]) - collects[1], offsets[1]) + 1)
     if !circular && windows > 0
         all(widemul(windows - 1, offset) + n <= length(list)
-            for (list, offset, n) in zip(lists, offsets, collects)) ||
+        for (list, offset, n) in zip(lists, offsets, collects)) ||
             throw(DimensionMismatch("a secondary list is too short for a linear slide"))
     end
     for step in 0:(windows - 1)
         window = [lists[j][mod1(widemul(step, offsets[j]) + k, length(lists[j]))]
-            for j in eachindex(lists) for k in 1:collects[j]]
+                  for j in eachindex(lists) for k in 1:collects[j]]
         append!(window, get(a, :fixed, ()))
         iszero(a.template(window)) || return false
     end
@@ -653,7 +693,8 @@ end
     @test_throws DimensionMismatch C.core_satisfied(Val(:slide), layout)
     @test C.core_satisfied(Val(:slide), (; layout..., circular = true))
     large_offset = (; lists = ([1, 2, 3], [10, 20, 30]), offsets = (1, typemax(Int)),
-        collects = (1, 1), circular = true, template = values -> abs(10 * values[1] - values[2]))
+        collects = (1, 1), circular = true, template = values -> abs(10 * values[1] -
+                                                                     values[2]))
     @test C.core_satisfied(Val(:slide), large_offset)
 end
 
@@ -661,8 +702,10 @@ end
 struct CoreEvaluator{K, F}
     penalty::F
 end
-CoreEvaluator(::Val{K}) where {K} = CoreEvaluator{K, typeof(haskey(USUAL_CONSTRAINTS, K) ? make_penalty(K) : nothing)}(
-    haskey(USUAL_CONSTRAINTS, K) ? make_penalty(K) : nothing)
+function CoreEvaluator(::Val{K}) where {K}
+    CoreEvaluator{K, typeof(haskey(USUAL_CONSTRAINTS, K) ? make_penalty(K) : nothing)}(
+        haskey(USUAL_CONSTRAINTS, K) ? make_penalty(K) : nothing)
+end
 function (e::CoreEvaluator{K})(a) where {K}
     # Preserve existing learned/reference evaluators for undecorated numerical forms.
     if K in (:minimum, :maximum) && !haskey(a, :index) && haskey(a, :condition)
@@ -670,7 +713,8 @@ function (e::CoreEvaluator{K})(a) where {K}
     elseif K == :all_equal && !haskey(a, :except)
         return e.penalty(a.list)
     elseif K == :no_overlap && all(>=(0), a.lengths)
-        size(a.origins) == size(a.lengths) || throw(DimensionMismatch("noOverlap origins/lengths"))
+        size(a.origins) == size(a.lengths) ||
+            throw(DimensionMismatch("noOverlap origins/lengths"))
         dimension = get(a, :dim, a.origins isa AbstractMatrix ? size(a.origins, 1) : 1)
         return e.penalty(vec(a.origins); pair_vars = vec(a.lengths), dim = dimension,
             bool = get(a, :zero_ignored, true))
@@ -684,18 +728,23 @@ end
     hi = typemax(Int)
     lo = typemin(Int)
     for x in ([lo, lo, lo], [hi, hi, hi], [lo, hi, 1], Int[])
-        @test C._core_weighted_sum(x, x) == sum(abs2, big.(x); init=big(0))
+        @test C._core_weighted_sum(x, x) == sum(abs2, big.(x); init = big(0))
     end
     for (origins, lengths) in (([0, 1], [1, 2]), ([1, 0], [2, 1]),
             ([hi - 1, hi], [2, 1]), ([1, 1], [0, 1]), ([-2, 0], [3, 0])),
-            zero_ignored in (false, true)
-        exact = (; origins=big.(origins), lengths=big.(lengths), zero_ignored)
+        zero_ignored in (false, true)
+
+        exact = (; origins = big.(origins), lengths = big.(lengths), zero_ignored)
         @test C.core_satisfied(Val(:no_overlap), (; origins, lengths, zero_ignored)) ==
-            C.core_satisfied(Val(:no_overlap), exact)
-        for heights in ([hi, hi], [lo, 1], [3, -2]), condition in ((:le, hi), (:ge, 0), (:le, 1))
-            @test C.core_satisfied(Val(:cumulative), (; origins, lengths, heights, condition)) ==
-                C.core_satisfied(Val(:cumulative), (; origins=big.(origins),
-                    lengths=big.(lengths), heights=big.(heights), condition))
+              C.core_satisfied(Val(:no_overlap), exact)
+        for heights in ([hi, hi], [lo, 1], [3, -2]),
+            condition in ((:le, hi), (:ge, 0), (:le, 1))
+
+            @test C.core_satisfied(
+                Val(:cumulative), (; origins, lengths, heights, condition)) ==
+                  C.core_satisfied(Val(:cumulative),
+                (; origins = big.(origins),
+                    lengths = big.(lengths), heights = big.(heights), condition))
         end
     end
 end

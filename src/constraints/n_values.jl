@@ -40,7 +40,7 @@ end
 # must be consumed exactly once, including stateful exclusion lists.
 function _nvalues_count(list, except)
     if !(list isa Union{AbstractArray, Tuple} && length(list) <= 48 &&
-            (isnothing(except) || except isa Union{AbstractArray, Tuple}))
+         (isnothing(except) || except isa Union{AbstractArray, Tuple}))
         return _nvalues_set_count(list, except)
     end
     distinct = 0
@@ -97,7 +97,8 @@ end
                 expected = length(Set(v for v in vector if isnothing(except) || v ∉ except))
                 @test Constraints._nvalues_count(input, except) == expected
                 for target in 0:3, op in (==, !=, <, <=, >, >=)
-                    @test Constraints.xcsp_nvalues(input, (op, target), except) == op(expected, target)
+                    @test Constraints.xcsp_nvalues(input, (op, target), except) ==
+                          op(expected, target)
                     @test iszero(Constraints.penalty_f(:nvalues, :value)(input;
                         vals = except, val = target, op)) == op(expected, target)
                 end

@@ -79,7 +79,9 @@ penalty_f(profile::PenaltyProfile) = profile.evaluator
 
 """Return the readable mathematical form recorded for a penalty profile, or `nothing`."""
 penalty_formula(constraint::Symbol, name::Symbol) = name === :boolean ?
-    raw"[\neg C(x)]" : get(PENALTY_FORMULAS, (constraint, name), nothing)
+                                                    raw"[\neg C(x)]" :
+                                                    get(
+    PENALTY_FORMULAS, (constraint, name), nothing)
 penalty_formula(profile::PenaltyProfile) = penalty_formula(profile.constraint, profile.name)
 
 """Return the explicitly selected fastest validated ICN-derived profile for a constraint."""
@@ -90,8 +92,7 @@ function fastest_icn_penalty_profile(constraint::Symbol)
 end
 
 """Return the evaluator of [`fastest_icn_penalty_profile`](@ref)."""
-fastest_icn_penalty_f(constraint::Symbol) =
-    penalty_f(fastest_icn_penalty_profile(constraint))
+fastest_icn_penalty_f(constraint::Symbol) = penalty_f(fastest_icn_penalty_profile(constraint))
 
 @inline function _strict_equality_cost(lhs::Integer, rhs::Integer)
     return 1.0
@@ -255,30 +256,33 @@ end
 
 @inline function _all_different_value(val::Val{Mode}, values, vals) where {Mode}
     if values isa Union{AbstractVector, Tuple} &&
-            length(values) <= _ALL_DIFFERENT_SCAN_LIMIT &&
-            isprimitivetype(eltype(values))
+       length(values) <= _ALL_DIFFERENT_SCAN_LIMIT &&
+       isprimitivetype(eltype(values))
         return _all_different_scan(val, values, vals)
     end
     return _all_different_counts(val, values, vals)
 end
 
-function (::AllDifferentRepairPenalty)(values; X = nothing, dom_size = nothing, vals = nothing)
+function (::AllDifferentRepairPenalty)(
+        values; X = nothing, dom_size = nothing, vals = nothing)
     return _all_different_value(Val(:repair), values, vals)
 end
 
-function (::AllDifferentPairPenalty)(values; X = nothing, dom_size = nothing, vals = nothing)
+function (::AllDifferentPairPenalty)(
+        values; X = nothing, dom_size = nothing, vals = nothing)
     return _all_different_value(Val(:pairs), values, vals)
 end
 
 @inline _all_different_ignored(ignored::AbstractSet, value) = value in ignored
 @inline _all_different_ignored(ignored, value) = _ignored(value, ignored)
 
-@inline _all_different_set_type(::Type{T}) where {T} =
-    T <: Union{Integer, AbstractString, Symbol}
+@inline _all_different_set_type(::Type{T}) where {T} = T <: Union{
+    Integer, AbstractString, Symbol}
 
-@inline _all_different_use_set(::Type{T}, ::Type{V}) where {T, V} =
-    V === Nothing || (V <: AbstractArray && _all_different_set_type(T) &&
-                       _all_different_set_type(eltype(V)))
+@inline _all_different_use_set(::Type{T}, ::Type{V}) where {T, V} = V === Nothing ||
+                                                                    (V <: AbstractArray &&
+                                                                     _all_different_set_type(T) &&
+                                                                     _all_different_set_type(eltype(V)))
 
 @inline function _make_all_different_ignored(::Type{T}, vals::V) where {T, V}
     _all_different_use_set(T, V) && return _ignored_values(T, vals)
@@ -322,7 +326,8 @@ end
 
 invariant_value(invariant::AllDifferentPenaltyInvariant) = Float64(invariant.violation)
 
-@inline function _remove_value!(invariant::AllDifferentPenaltyInvariant{Mode}, value) where {Mode}
+@inline function _remove_value!(
+        invariant::AllDifferentPenaltyInvariant{Mode}, value) where {Mode}
     _all_different_ignored(invariant.ignored, value) && return nothing
     count = invariant.counts[value]
     invariant.violation -= Mode === :repair ? count > 1 : count - 1
@@ -334,7 +339,8 @@ invariant_value(invariant::AllDifferentPenaltyInvariant) = Float64(invariant.vio
     return nothing
 end
 
-@inline function _add_value!(invariant::AllDifferentPenaltyInvariant{Mode}, value) where {Mode}
+@inline function _add_value!(
+        invariant::AllDifferentPenaltyInvariant{Mode}, value) where {Mode}
     _all_different_ignored(invariant.ignored, value) && return nothing
     count = get(invariant.counts, value, 0)
     invariant.violation += Mode === :repair ? !iszero(count) : count
@@ -378,7 +384,8 @@ function rollback_changes!(invariant::AllDifferentPenaltyInvariant,
     return invariant_value(invariant)
 end
 
-function rebuild_invariant!(invariant::AllDifferentPenaltyInvariant{Mode}, values) where {Mode}
+function rebuild_invariant!(
+        invariant::AllDifferentPenaltyInvariant{Mode}, values) where {Mode}
     empty!(invariant.counts)
     invariant.violation = 0
     for value in values
@@ -528,8 +535,9 @@ end
 
 @inline _cardinality_occurs(::Val{1}, vals, index) = 1
 @inline _cardinality_occurs(::Val{2}, vals, index) = vals[index, 2]
-@inline _cardinality_occurs(::Val, vals, index) =
-    vals[index, 2]:(vals[index, 2] <= vals[index, 3] ? 1 : -1):vals[index, 3]
+@inline _cardinality_occurs(::Val, vals, index) = vals[index, 2]:(vals[index, 2] <=
+                                                                  vals[index, 3] ? 1 : -1):vals[
+    index, 3]
 
 @inline function _cardinality_use_scan(values, vals)
     axes(vals, 2) isa Base.OneTo || return false
@@ -569,14 +577,14 @@ end
 
 @inline function _cardinality_matrix_penalty(values_to_check, vals, closed, shape)
     if values_to_check isa Union{AbstractVector, Tuple} &&
-            _cardinality_use_scan(values_to_check, vals)
+       _cardinality_use_scan(values_to_check, vals)
         return _cardinality_scan_penalty(values_to_check, vals, closed, shape)
     end
     return _cardinality_copy_penalty(values_to_check, vals, closed)
 end
 
-@inline _cardinality_value_penalty(values_to_check, vals, closed) =
-    _cardinality_copy_penalty(values_to_check, vals, closed)
+@inline _cardinality_value_penalty(values_to_check, vals, closed) = _cardinality_copy_penalty(
+    values_to_check, vals, closed)
 
 @inline function _cardinality_value_penalty(
         values_to_check, vals::AbstractMatrix, closed)
@@ -734,7 +742,7 @@ function _orbit_exclusions(values)
     visited = falses(n)
     current = first_active
     while current isa Integer && 1 <= current <= n && !visited[Int(current)] &&
-          values[Int(current)] != current
+              values[Int(current)] != current
         visited[Int(current)] = true
         current = values[Int(current)]
     end
@@ -835,7 +843,7 @@ function initialize_invariant(
         X = nothing,
         pair_vars = ones(eltype(values), length(values)),
         dim = 1,
-        bool = true,
+        bool = true
 )
     return _initialize_no_overlap(
         penalty,
@@ -844,7 +852,7 @@ function initialize_invariant(
         pair_vars,
         dim,
         bool = _zero_ignored(penalty, bool),
-        binary = false,
+        binary = false
     )
 end
 
@@ -927,7 +935,7 @@ mutable struct CumulativePenaltyInvariant{
     H <: AbstractVector,
     F,
     V,
-    E <: AbstractVector,
+    E <: AbstractVector
 } <: AbstractInvariant
     reduction::R
     origins::O
@@ -951,7 +959,7 @@ function initialize_invariant(penalty::CumulativeEventPenalty{Reduction}, values
         X = nothing,
         pair_vars = ones(eltype(values), (2, length(values))),
         op = <=,
-        val,
+        val
 ) where {Reduction}
     lengths, heights = _cumulative_data(pair_vars, values)
     origins = collect(values)
@@ -970,7 +978,7 @@ invariant_value(invariant::CumulativePenaltyInvariant) = invariant.current
 
 function candidate_value(
         invariant::CumulativePenaltyInvariant,
-        changes::Union{Tuple, AbstractVector},
+        changes::Union{Tuple, AbstractVector}
 )
     isempty(changes) && return invariant.current
     @inbounds for change in changes
@@ -987,7 +995,7 @@ end
 
 function commit_changes!(
         invariant::CumulativePenaltyInvariant,
-        changes::Union{Tuple, AbstractVector},
+        changes::Union{Tuple, AbstractVector}
 )
     @inbounds for change in changes
         invariant.origins[change.position] = change.new_value
@@ -998,7 +1006,7 @@ end
 
 function rollback_changes!(
         invariant::CumulativePenaltyInvariant,
-        changes::Union{Tuple, AbstractVector},
+        changes::Union{Tuple, AbstractVector}
 )
     @inbounds for change in Iterators.reverse(changes)
         invariant.origins[change.position] = change.old_value
@@ -1182,84 +1190,86 @@ end
 _register_reference_penalties!()
 
 function _register_reference_formulae!()
-    merge!(PENALTY_FORMULAS, Dict(
-        (:all_different, :repair) => raw"\sum_v \max(c_v-1,0)",
-        (:all_different, :pair_conflicts) => raw"\sum_v \binom{c_v}{2}",
-        (:all_equal, :repair) => raw"\begin{cases}n-\max_v c_v,&v=\varnothing\\\sum_i[g_i\ne v],&\text{otherwise}\end{cases}",
-        (:all_equal, :pair_conflicts) => raw"\binom{n}{2}-\sum_v\binom{c_v}{2}",
-        (:sum, :value) => raw"r_{\circ}\!\left(\sum_i p_i x_i, v\right)",
-        (:count, :value) => raw"r_{\circ}\!\left(\sum_i [x_i\in V], v\right)",
-        (:at_least, :value) => raw"[v-\sum_i[x_i\in V]]_+",
-        (:at_most, :value) => raw"[\sum_i[x_i\in V]-v]_+",
-        (:exactly, :value) => raw"\left\lvert\sum_i[x_i\in V]-v\right\rvert",
-        (:nvalues, :value) => raw"r_{\circ}\!\left(\lvert\operatorname{distinct}(x\setminus V)\rvert,v\right)",
-        (:cardinality, :value) => raw"\sum_j d(c_{V_j},O_j)+b\sum_i[x_i\notin V]",
-        (:cardinality_open, :value) => raw"\sum_j d(c_{V_j},O_j)",
-        (:cardinality_closed, :value) => raw"\sum_j d(c_{V_j},O_j)+\sum_i[x_i\notin V]",
-        (:instantiation, :hamming) => raw"\sum_i[x_i\ne p_i]",
-        (:instantiation, :manhattan) => raw"\sum_i\lvert x_i-p_i\rvert",
-        (:maximum, :value) => raw"r_{\circ}(\max_i x_i,v)",
-        (:minimum, :value) => raw"r_{\circ}(\min_i x_i,v)",
-        (:ordered, :adjacent_residual) => raw"\sum_i r_{\circ}(x_i+p_i,x_{i+1})",
-        (:increasing, :adjacent_residual) => raw"\sum_i[x_i-x_{i+1}]_+",
-        (:decreasing, :adjacent_residual) => raw"\sum_i[x_{i+1}-x_i]_+",
-        (:strictly_increasing, :adjacent_residual) => raw"\sum_i r_{<}(x_i,x_{i+1})",
-        (:strictly_decreasing, :adjacent_residual) => raw"\sum_i r_{>}(x_i,x_{i+1})",
-        (:element, :value) => raw"d_{[1,n]}(k)+r_{\circ}(x_k,v)",
-        (:channel, :index_l1) => raw"\begin{cases}\sum_{b,i}\lvert x^{b+1}_{x^b_i}-i\rvert,&\mathrm{dim}\\\sum_i\lvert x_i-[i=k]\rvert,&\mathrm{id}=k\end{cases}",
-        (:circuit, :graph_residual) => raw"P_{\mathrm{pred}}(x)+P_{\mathrm{orbit}}(x)+r_{\circ}(\lvert A\rvert,v)",
-        (:dist_different, :pair_distance_collision) => raw"[\lvert x_1-x_2\rvert=\lvert x_3-x_4\rvert]",
-        (:supports, :hamming) => raw"\min_{t\in S}\sum_i[x_i\ne t_i]",
-        (:conflicts, :escape) => raw"[x\in C]",
-        (:extension, :grouped_hamming) => raw"\begin{cases}\min_{t\in S}\sum_i[x_i\ne t_i],&S\ \mathrm{only}\\\min(\min_{t\in S}\sum_i[x_i\ne t_i],[x\in C]),&S,C\end{cases}",
-        (:regular, :hamming) => raw"d_{L}(x)",
-        (:mdd, :hamming) => raw"d_{L}(x)",
-        (:no_overlap, :pair_conflicts) => raw"\sum_{i<j}\prod_d[x_{id}+p_{id}>x_{jd}]\,[x_{jd}+p_{jd}>x_{id}]",
-        (:no_overlap_no_zero, :pair_conflicts) => raw"\sum_{i<j}[p_i\ne0][p_j\ne0]\,\operatorname{overlap}(i,j)",
-        (:no_overlap_with_zero, :pair_conflicts) => raw"\sum_{i<j}\operatorname{overlap}(i,j)",
-        (:cumulative, :maximum_event_residual) => raw"\max_k r_{\circ}(u_k,v)",
-        (:cumulative, :sum_event_residual) => raw"\sum_k r_{\circ}(u_k,v)",
-        (:cumulative, :area_residual) => raw"\sum_k\Delta t_k\,r_{\circ}(u_k,v)",
-        (:cumulative, :quadratic_area_residual) => raw"\sum_k\Delta t_k\,r_{\circ}(u_k,v)^2",
-    ))
+    merge!(PENALTY_FORMULAS,
+        Dict(
+            (:all_different, :repair) => raw"\sum_v \max(c_v-1,0)",
+            (:all_different, :pair_conflicts) => raw"\sum_v \binom{c_v}{2}",
+            (:all_equal, :repair) => raw"\begin{cases}n-\max_v c_v,&v=\varnothing\\\sum_i[g_i\ne v],&\text{otherwise}\end{cases}",
+            (:all_equal, :pair_conflicts) => raw"\binom{n}{2}-\sum_v\binom{c_v}{2}",
+            (:sum, :value) => raw"r_{\circ}\!\left(\sum_i p_i x_i, v\right)",
+            (:count, :value) => raw"r_{\circ}\!\left(\sum_i [x_i\in V], v\right)",
+            (:at_least, :value) => raw"[v-\sum_i[x_i\in V]]_+",
+            (:at_most, :value) => raw"[\sum_i[x_i\in V]-v]_+",
+            (:exactly, :value) => raw"\left\lvert\sum_i[x_i\in V]-v\right\rvert",
+            (:nvalues, :value) => raw"r_{\circ}\!\left(\lvert\operatorname{distinct}(x\setminus V)\rvert,v\right)",
+            (:cardinality, :value) => raw"\sum_j d(c_{V_j},O_j)+b\sum_i[x_i\notin V]",
+            (:cardinality_open, :value) => raw"\sum_j d(c_{V_j},O_j)",
+            (:cardinality_closed, :value) => raw"\sum_j d(c_{V_j},O_j)+\sum_i[x_i\notin V]",
+            (:instantiation, :hamming) => raw"\sum_i[x_i\ne p_i]",
+            (:instantiation, :manhattan) => raw"\sum_i\lvert x_i-p_i\rvert",
+            (:maximum, :value) => raw"r_{\circ}(\max_i x_i,v)",
+            (:minimum, :value) => raw"r_{\circ}(\min_i x_i,v)",
+            (:ordered, :adjacent_residual) => raw"\sum_i r_{\circ}(x_i+p_i,x_{i+1})",
+            (:increasing, :adjacent_residual) => raw"\sum_i[x_i-x_{i+1}]_+",
+            (:decreasing, :adjacent_residual) => raw"\sum_i[x_{i+1}-x_i]_+",
+            (:strictly_increasing, :adjacent_residual) => raw"\sum_i r_{<}(x_i,x_{i+1})",
+            (:strictly_decreasing, :adjacent_residual) => raw"\sum_i r_{>}(x_i,x_{i+1})",
+            (:element, :value) => raw"d_{[1,n]}(k)+r_{\circ}(x_k,v)",
+            (:channel, :index_l1) => raw"\begin{cases}\sum_{b,i}\lvert x^{b+1}_{x^b_i}-i\rvert,&\mathrm{dim}\\\sum_i\lvert x_i-[i=k]\rvert,&\mathrm{id}=k\end{cases}",
+            (:circuit, :graph_residual) => raw"P_{\mathrm{pred}}(x)+P_{\mathrm{orbit}}(x)+r_{\circ}(\lvert A\rvert,v)",
+            (:dist_different, :pair_distance_collision) => raw"[\lvert x_1-x_2\rvert=\lvert x_3-x_4\rvert]",
+            (:supports, :hamming) => raw"\min_{t\in S}\sum_i[x_i\ne t_i]",
+            (:conflicts, :escape) => raw"[x\in C]",
+            (:extension, :grouped_hamming) => raw"\begin{cases}\min_{t\in S}\sum_i[x_i\ne t_i],&S\ \mathrm{only}\\\min(\min_{t\in S}\sum_i[x_i\ne t_i],[x\in C]),&S,C\end{cases}",
+            (:regular, :hamming) => raw"d_{L}(x)",
+            (:mdd, :hamming) => raw"d_{L}(x)",
+            (:no_overlap, :pair_conflicts) => raw"\sum_{i<j}\prod_d[x_{id}+p_{id}>x_{jd}]\,[x_{jd}+p_{jd}>x_{id}]",
+            (:no_overlap_no_zero, :pair_conflicts) => raw"\sum_{i<j}[p_i\ne0][p_j\ne0]\,\operatorname{overlap}(i,j)",
+            (:no_overlap_with_zero, :pair_conflicts) => raw"\sum_{i<j}\operatorname{overlap}(i,j)",
+            (:cumulative, :maximum_event_residual) => raw"\max_k r_{\circ}(u_k,v)",
+            (:cumulative, :sum_event_residual) => raw"\sum_k r_{\circ}(u_k,v)",
+            (:cumulative, :area_residual) => raw"\sum_k\Delta t_k\,r_{\circ}(u_k,v)",
+            (:cumulative, :quadratic_area_residual) => raw"\sum_k\Delta t_k\,r_{\circ}(u_k,v)^2"
+        ))
     return nothing
 end
 
 function _register_fastest_icn_penalties!()
-    merge!(FASTEST_ICN_PENALTIES, Dict(
-        :all_different => :pair_conflicts,
-        :all_equal => :repair,
-        :sum => :value,
-        :count => :value,
-        :at_least => :value,
-        :at_most => :value,
-        :exactly => :value,
-        :nvalues => :value,
-        :cardinality => :value,
-        :cardinality_open => :value,
-        :cardinality_closed => :value,
-        :instantiation => :hamming,
-        :maximum => :value,
-        :minimum => :value,
-        :ordered => :adjacent_residual,
-        :increasing => :adjacent_residual,
-        :decreasing => :adjacent_residual,
-        :strictly_increasing => :adjacent_residual,
-        :strictly_decreasing => :adjacent_residual,
-        :element => :value,
-        :channel => :index_l1,
-        :circuit => :graph_residual,
-        :dist_different => :pair_distance_collision,
-        :supports => :hamming,
-        :conflicts => :escape,
-        :extension => :grouped_hamming,
-        :regular => :hamming,
-        :mdd => :hamming,
-        :no_overlap => :pair_conflicts,
-        :no_overlap_no_zero => :pair_conflicts,
-        :no_overlap_with_zero => :pair_conflicts,
-        :cumulative => :area_residual,
-    ))
+    merge!(FASTEST_ICN_PENALTIES,
+        Dict(
+            :all_different => :pair_conflicts,
+            :all_equal => :repair,
+            :sum => :value,
+            :count => :value,
+            :at_least => :value,
+            :at_most => :value,
+            :exactly => :value,
+            :nvalues => :value,
+            :cardinality => :value,
+            :cardinality_open => :value,
+            :cardinality_closed => :value,
+            :instantiation => :hamming,
+            :maximum => :value,
+            :minimum => :value,
+            :ordered => :adjacent_residual,
+            :increasing => :adjacent_residual,
+            :decreasing => :adjacent_residual,
+            :strictly_increasing => :adjacent_residual,
+            :strictly_decreasing => :adjacent_residual,
+            :element => :value,
+            :channel => :index_l1,
+            :circuit => :graph_residual,
+            :dist_different => :pair_distance_collision,
+            :supports => :hamming,
+            :conflicts => :escape,
+            :extension => :grouped_hamming,
+            :regular => :hamming,
+            :mdd => :hamming,
+            :no_overlap => :pair_conflicts,
+            :no_overlap_no_zero => :pair_conflicts,
+            :no_overlap_with_zero => :pair_conflicts,
+            :cumulative => :area_residual
+        ))
     for constraint in (:regular, :mdd)
         haskey(PENALTY_PROFILES[constraint], :hamming) ||
             (FASTEST_ICN_PENALTIES[constraint] = :boolean)
@@ -1280,7 +1290,7 @@ _register_fastest_icn_penalties!()
           Set((:boolean, :repair, :pair_conflicts))
     @test Set(profile.name for profile in penalty_profiles(:cumulative)) ==
           Set((:boolean, :maximum_event_residual, :sum_event_residual,
-              :area_residual, :quadratic_area_residual))
+        :area_residual, :quadratic_area_residual))
     @test all(profile.incremental for profile in penalty_profiles(:cumulative))
     @test Set(keys(PENALTY_PROFILES)) == Set(keys(USUAL_CONSTRAINTS))
     @test Set(keys(FASTEST_ICN_PENALTIES)) == Set(keys(USUAL_CONSTRAINTS))
@@ -1289,7 +1299,8 @@ _register_fastest_icn_penalties!()
         profile.exactness === :exact && !isnothing(penalty_formula(profile))
     end
     @test fastest_icn_penalty_f(:sum) === penalty_f(:sum, :value)
-    expected_language_profiles = isdefined(Constraints.ConstraintCommons, :language_distance) ?
+    expected_language_profiles = isdefined(
+        Constraints.ConstraintCommons, :language_distance) ?
                                  Set((:boolean, :hamming)) : Set((:boolean,))
     @test Set(profile.name for profile in penalty_profiles(:regular)) ==
           expected_language_profiles
@@ -1314,7 +1325,8 @@ end
 
     assignments = Iterators.product(ntuple(_ -> 1:3, 4)...)
     exact_on(concept(:all_different), penalty_f(:all_different, :repair), assignments)
-    exact_on(concept(:all_different), penalty_f(:all_different, :pair_conflicts), assignments)
+    exact_on(
+        concept(:all_different), penalty_f(:all_different, :pair_conflicts), assignments)
     exact_on(concept(:all_equal), penalty_f(:all_equal, :repair), assignments)
     exact_on(concept(:all_equal), penalty_f(:all_equal, :pair_conflicts), assignments)
     exact_on(concept(:sum), penalty_f(:sum, :value), assignments;
@@ -1391,8 +1403,8 @@ end
     exact_on(concept(:cumulative), penalty_f(:cumulative, :quadratic_area_residual),
         cumulative_assignments; pair_vars = task_data, op = <=, val = 2)
     for profile in (
-            :maximum_event_residual, :sum_event_residual,
-            :area_residual, :quadratic_area_residual)
+        :maximum_event_residual, :sum_event_residual,
+        :area_residual, :quadratic_area_residual)
         exact_on(concept(:cumulative), penalty_f(:cumulative, profile),
             cumulative_assignments; pair_vars = task_data, op = >=, val = 1)
     end
@@ -1428,8 +1440,8 @@ end
             values = collect(word)
             @test iszero(regular_penalty(values; language = automaton)) ==
                   regular_concept(values; language = automaton)
-            @test regular_penalty(values; language=automaton, X=zeros(2,2)) ==
-                  regular_penalty(values; language=automaton, X=workspace)
+            @test regular_penalty(values; language = automaton, X = zeros(2, 2)) ==
+                  regular_penalty(values; language = automaton, X = workspace)
         end
 
         diagram = ConstraintCommons.MDD([
@@ -1443,8 +1455,8 @@ end
             values = collect(word)
             @test iszero(mdd_penalty(values; language = diagram)) ==
                   mdd_concept(values; language = diagram)
-            @test mdd_penalty(values; language=diagram, X=zeros(2,2)) ==
-                  mdd_penalty(values; language=diagram, X=workspace)
+            @test mdd_penalty(values; language = diagram, X = zeros(2, 2)) ==
+                  mdd_penalty(values; language = diagram, X = workspace)
         end
     else
         @test Set(profile.name for profile in penalty_profiles(:regular)) ==
@@ -1452,7 +1464,8 @@ end
     end
 end
 
-@testitem "Implicit sum coefficients preserve the explicit unit arithmetic" tags=[:penalties, :oracle] begin
+@testitem "Implicit sum coefficients preserve the explicit unit arithmetic" tags=[
+    :penalties, :oracle] begin
     penalty = penalty_f(:sum, :value)
     examples = (
         (Int[], 0),
@@ -1460,18 +1473,18 @@ end
         ([2, -3, 4], 3),
         ([1e16, 1.0, -1e16], 0.0),
         (BigInt[big(2)^100, -big(2)^100, 3], big(3)),
-        (Rational{Int}[1//2, 1//3], 5//6),
-        (Real[2, 1//2, -1.0], 1.5),
+        (Rational{Int}[1 // 2, 1 // 3], 5 // 6),
+        (Real[2, 1 // 2, -1.0], 1.5)
     )
     for (values, target) in examples
         coefficients = ones(eltype(values), length(values))
         for op in ((==), (!=), (<=), (>=), (<), (>))
-            @test penalty(values; op, val=target) ==
-                  penalty(values; op, pair_vars=coefficients, val=target)
+            @test penalty(values; op, val = target) ==
+                  penalty(values; op, pair_vars = coefficients, val = target)
         end
-        @test iszero(penalty(values; val=target))
+        @test iszero(penalty(values; val = target))
     end
-    @test_throws DimensionMismatch penalty([1, 2]; pair_vars=[1], val=0)
+    @test_throws DimensionMismatch penalty([1, 2]; pair_vars = [1], val = 0)
 end
 
 @testitem "Incremental reference penalties" tags=[:penalties, :invariant] begin
@@ -1489,7 +1502,6 @@ end
         sum_invariant = initialize_invariant(sum_penalty, values)
         @test @inferred(invariant_value(sum_invariant)) == sum_penalty(values)
         for position in eachindex(values), replacement in 1:3
-
             change = InvariantChange(position, values[position], replacement)
             candidate = copy(values)
             candidate[position] = replacement
@@ -1501,7 +1513,6 @@ end
             invariant = initialize_invariant(penalty, values)
             @test invariant_value(invariant) == penalty(values)
             for position in eachindex(values), replacement in 1:3
-
                 change = InvariantChange(position, values[position], replacement)
                 candidate = copy(values)
                 candidate[position] = replacement
@@ -1514,16 +1525,16 @@ end
     task_data = [3 2 4 1; 2 3 1 2]
     origins = [0, 1, 2, 4]
     cumulative_penalties = Tuple(bind_penalty(penalty_f(:cumulative, profile);
-        pair_vars = task_data, op = <=, val = 3) for profile in
-        (:maximum_event_residual, :sum_event_residual,
-         :area_residual, :quadratic_area_residual))
+                                     pair_vars = task_data, op = <=, val = 3)
+    for profile in (:maximum_event_residual, :sum_event_residual,
+        :area_residual, :quadratic_area_residual))
     for penalty in cumulative_penalties
         invariant = initialize_invariant(penalty, origins)
         @test supports_incremental(invariant)
         @test invariant_value(invariant) == penalty(origins)
         changes = (
             InvariantChange(1, origins[1], 3),
-            InvariantChange(4, origins[4], 0),
+            InvariantChange(4, origins[4], 0)
         )
         candidate = copy(origins)
         candidate[1] = 3

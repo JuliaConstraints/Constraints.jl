@@ -65,8 +65,9 @@ function _functional_invariant(penalty, values, X, parameters)
     return FunctionalInvariant(penalty, parameters, local_values, X, current)
 end
 
-function initialize_invariant(penalty::F, values; X = nothing, parameters...) where {F <:
-                                                                                   Function}
+function initialize_invariant(
+        penalty::F, values; X = nothing, parameters...) where {F <:
+                                                               Function}
     params = (; parameters...)
     return _functional_invariant(penalty, values, X, params)
 end
@@ -88,14 +89,16 @@ end
     return nothing
 end
 
-function candidate_value(invariant::FunctionalInvariant, changes::Union{
-        Tuple, AbstractVector})
+function candidate_value(
+        invariant::FunctionalInvariant, changes::Union{
+            Tuple, AbstractVector})
     foreach(change -> _apply_change!(invariant.values, change), changes)
     try
         return Float64(_evaluate_penalty(
             invariant.penalty, invariant.values, invariant.external, invariant.parameters))
     finally
-        foreach(change -> _revert_change!(invariant.values, change), Iterators.reverse(changes))
+        foreach(
+            change -> _revert_change!(invariant.values, change), Iterators.reverse(changes))
     end
 end
 
@@ -103,8 +106,9 @@ function candidate_value(invariant::AbstractInvariant, change::InvariantChange)
     candidate_value(invariant, (change,))
 end
 
-function commit_changes!(invariant::FunctionalInvariant, changes::Union{
-        Tuple, AbstractVector})
+function commit_changes!(
+        invariant::FunctionalInvariant, changes::Union{
+            Tuple, AbstractVector})
     foreach(change -> _apply_change!(invariant.values, change), changes)
     invariant.current = Float64(_evaluate_penalty(
         invariant.penalty, invariant.values, invariant.external, invariant.parameters))
@@ -115,8 +119,9 @@ function commit_changes!(invariant::AbstractInvariant, change::InvariantChange)
     commit_changes!(invariant, (change,))
 end
 
-function rollback_changes!(invariant::FunctionalInvariant, changes::Union{
-        Tuple, AbstractVector})
+function rollback_changes!(
+        invariant::FunctionalInvariant, changes::Union{
+            Tuple, AbstractVector})
     foreach(change -> _revert_change!(invariant.values, change), Iterators.reverse(changes))
     invariant.current = Float64(_evaluate_penalty(
         invariant.penalty, invariant.values, invariant.external, invariant.parameters))
@@ -170,18 +175,21 @@ function invariant_value(invariant::PenalizedInvariant)
     _penalize(invariant, invariant_value(invariant.invariant))
 end
 
-function candidate_value(invariant::PenalizedInvariant, changes::Union{
-        Tuple, AbstractVector})
+function candidate_value(
+        invariant::PenalizedInvariant, changes::Union{
+            Tuple, AbstractVector})
     return _penalize(invariant, candidate_value(invariant.invariant, changes))
 end
 
-function commit_changes!(invariant::PenalizedInvariant, changes::Union{
-        Tuple, AbstractVector})
+function commit_changes!(
+        invariant::PenalizedInvariant, changes::Union{
+            Tuple, AbstractVector})
     return _penalize(invariant, commit_changes!(invariant.invariant, changes))
 end
 
-function rollback_changes!(invariant::PenalizedInvariant, changes::Union{
-        Tuple, AbstractVector})
+function rollback_changes!(
+        invariant::PenalizedInvariant, changes::Union{
+            Tuple, AbstractVector})
     return _penalize(invariant, rollback_changes!(invariant.invariant, changes))
 end
 
@@ -277,8 +285,9 @@ if isdefined(CompositionalNetworks, :IncrementalCompositionState)
         return invariant_value(invariant)
     end
 
-    function rollback_changes!(invariant::ICNInvariant, changes::Union{
-            Tuple, AbstractVector})
+    function rollback_changes!(
+            invariant::ICNInvariant, changes::Union{
+                Tuple, AbstractVector})
         for change in Iterators.reverse(changes)
             CompositionalNetworks.incremental_update!(
                 invariant.state, change.position, change.old_value)
@@ -327,8 +336,9 @@ end
             return network
         end
 
-        network = select!(CN.ICN(), (
-            (:count_equal_left,), (:sum,), (:count_positive,), (:id,)))
+        network = select!(
+            CN.ICN(), (
+                (:count_equal_left,), (:sum,), (:count_positive,), (:id,)))
         learned = CN.incremental_composition(network)
         invariant = C.initialize_invariant(learned, [1, 2, 3, 4])
         duplicate = C.InvariantChange(4, 4, 2)
@@ -366,8 +376,9 @@ end
         @test owned.state.workspace === workspace
         @test C.rebuild_invariant!(owned, [1, 2, 3, 4]) == 0.0
 
-        sum_network = select!(CN.ICN(parameters = [:val]), (
-            (:id,), (:sum,), (:sum,), (:abs_val,)))
+        sum_network = select!(
+            CN.ICN(parameters = [:val]), (
+                (:id,), (:sum,), (:sum,), (:abs_val,)))
         learned_sum = CN.incremental_composition(sum_network)
         sum_workspace = CN.incremental_workspace(learned_sum, [1, 2, 3, 4])
         sum_invariant = C.initialize_invariant(
@@ -396,19 +407,22 @@ end
         end
 
         if isdefined(CN, :PairwiseDisjunctionCompositionState)
-            pairwise_network = select!(CN.ICN(
-                parameters = [:pair_vars, :dim, :bool, :numvars, :dom_size],
-                layers = [CN.PairedMap, CN.PairMask, CN.GroupReduction, CN.Transformation, CN.Arithmetic,
-                    CN.Aggregation, CN.Comparison],
-                connection = UInt32.(1:7),
-            ), (
-                (:pairwise_oriented_affine_margins,), (:zero_extent_groups,), (:minimum,), (:positive_part,),
-                (:sum,), (:sum,), (:id,),
-            ))
+            pairwise_network = select!(
+                CN.ICN(
+                    parameters = [:pair_vars, :dim, :bool, :numvars, :dom_size],
+                    layers = [CN.PairedMap, CN.PairMask, CN.GroupReduction,
+                        CN.Transformation, CN.Arithmetic,
+                        CN.Aggregation, CN.Comparison],
+                    connection = UInt32.(1:7)
+                ),
+                (
+                    (:pairwise_oriented_affine_margins,), (:zero_extent_groups,), (:minimum,), (:positive_part,),
+                    (:sum,), (:sum,), (:id,)
+                ))
             pairwise = CN.incremental_composition(pairwise_network)
             pairwise_parameters = (;
                 pair_vars = [2, 2, 1], dim = 1, bool = true,
-                numvars = 3, dom_size = 5,
+                numvars = 3, dom_size = 5
             )
             pairwise_invariant = C.initialize_invariant(
                 C.bind_penalty(pairwise; pairwise_parameters...), [0, 1, 4])
@@ -420,7 +434,7 @@ end
                   pairwise([0, 1, 4]; pairwise_parameters...)
             pairwise_batch = (
                 C.InvariantChange(1, 0, 3),
-                C.InvariantChange(2, 1, 0),
+                C.InvariantChange(2, 1, 0)
             )
             @test C.candidate_value(pairwise_invariant, pairwise_batch) ==
                   pairwise([3, 0, 4]; pairwise_parameters...)
@@ -429,19 +443,21 @@ end
         end
 
         if isdefined(CN, :EventProfileCompositionState)
-            event_network = select!(CN.ICN(
-                parameters = [:pair_vars, :op, :val, :numvars, :dom_size],
-                layers = [CN.EventMap, CN.SegmentMap, CN.Arithmetic,
-                    CN.Aggregation, CN.Comparison],
-                connection = UInt32.(1:5),
-            ), (
-                (:weighted_interval_segments,), (:loads,), (:sum,), (:maximum,),
-                (:var_minus_val,),
-            ))
+            event_network = select!(
+                CN.ICN(
+                    parameters = [:pair_vars, :op, :val, :numvars, :dom_size],
+                    layers = [CN.EventMap, CN.SegmentMap, CN.Arithmetic,
+                        CN.Aggregation, CN.Comparison],
+                    connection = UInt32.(1:5)
+                ),
+                (
+                    (:weighted_interval_segments,), (:loads,), (:sum,), (:maximum,),
+                    (:var_minus_val,)
+                ))
             event = CN.incremental_composition(event_network)
             event_parameters = (;
                 pair_vars = [2 2 1; 2 1 2], op = (<=), val = 3,
-                numvars = 3, dom_size = 5,
+                numvars = 3, dom_size = 5
             )
             event_invariant = C.initialize_invariant(
                 C.bind_penalty(event; event_parameters...), [0, 1, 3])
@@ -449,7 +465,7 @@ end
             @test C.invariant_value(event_invariant) == 0.0
             event_changes = (
                 C.InvariantChange(2, 1, 0),
-                C.InvariantChange(3, 3, 0),
+                C.InvariantChange(3, 3, 0)
             )
             @test C.candidate_value(event_invariant, event_changes) ==
                   event([0, 0, 0]; event_parameters...) == 2.0
@@ -460,15 +476,17 @@ end
             # not the removed composite segment_condition_area operation.
             for operator in ((<=), (==))
                 area_parameters = merge(event_parameters, (; op = operator))
-                area_network = select!(CN.ICN(
-                    parameters = [:pair_vars, :op, :val, :numvars, :dom_size],
-                    layers = [CN.EventMap, CN.SegmentMap, CN.Arithmetic,
-                        CN.Aggregation, CN.Comparison],
-                    connection = UInt32.(1:5),
-                ), (
-                    (:weighted_interval_segments,), (:widths, :condition_residuals),
-                    (:product,), (:sum,), (:id,),
-                ))
+                area_network = select!(
+                    CN.ICN(
+                        parameters = [:pair_vars, :op, :val, :numvars, :dom_size],
+                        layers = [CN.EventMap, CN.SegmentMap, CN.Arithmetic,
+                            CN.Aggregation, CN.Comparison],
+                        connection = UInt32.(1:5)
+                    ),
+                    (
+                        (:weighted_interval_segments,), (:widths, :condition_residuals),
+                        (:product,), (:sum,), (:id,)
+                    ))
                 area = CN.incremental_composition(area_network)
                 area_invariant = C.initialize_invariant(
                     C.bind_penalty(area; area_parameters...), [0, 1, 3])

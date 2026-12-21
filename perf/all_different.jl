@@ -50,8 +50,11 @@ end
 function make_case(params)
     operation = getproperty(@__MODULE__, Symbol(params["operation"]))
     expected = operation === multiple ? 10000.0 : 63.0
-    verify(ctx, result) = result == expected && ctx.values == 1:64 &&
-        iszero(invariant_value(ctx.state)) && ctx.state.counts == Dict(i => 1 for i in 1:64)
+    function verify(ctx, result)
+        result == expected && ctx.values == 1:64 &&
+            iszero(invariant_value(ctx.state)) &&
+            ctx.state.counts == Dict(i => 1 for i in 1:64)
+    end
     return (; prepare, operation, verify)
 end
 
