@@ -33,8 +33,8 @@ xcsp_instantiation(; list, values) = list == values
 
 @testitem "Instantiation" tags=[:usual, :constraints, :instantiation] begin
     c = USUAL_CONSTRAINTS[:instantiation] |> concept
-    e = USUAL_CONSTRAINTS[:instantiation] |> error_f
-    vs = Constraints.concept_vs_error
+    e = USUAL_CONSTRAINTS[:instantiation] |> penalty_f
+    vs = Constraints.concept_vs_penalty
 
     @test c([1, 2, 3, 4, 5]; pair_vars = [1, 2, 3, 4, 5])
     @test !c([1, 2, 3, 4, 5]; pair_vars = [1, 2, 3, 4, 6])

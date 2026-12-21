@@ -32,8 +32,8 @@ xcsp_minimum(; list, condition) = condition[1](minimum(list), condition[2])
 
 @testitem "Minimum" tags=[:usual, :constraints, :minimum] begin
     c = USUAL_CONSTRAINTS[:minimum] |> concept
-    e = USUAL_CONSTRAINTS[:minimum] |> error_f
-    vs = Constraints.concept_vs_error
+    e = USUAL_CONSTRAINTS[:minimum] |> penalty_f
+    vs = Constraints.concept_vs_penalty
 
     @test c([1, 2, 3, 4, 5]; op = ==, val = 1)
     @test !c([1, 2, 3, 4, 5]; op = ==, val = 0)

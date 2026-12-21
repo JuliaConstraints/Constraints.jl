@@ -62,8 +62,8 @@ xcsp_mdd(; list, diagram) = accept(diagram, list)
     using Test
 
     c = USUAL_CONSTRAINTS[:mdd] |> concept
-    e = USUAL_CONSTRAINTS[:mdd] |> error_f
-    vs = Constraints.concept_vs_error
+    e = USUAL_CONSTRAINTS[:mdd] |> penalty_f
+    vs = Constraints.concept_vs_penalty
 
     states = [
         Dict( # level x1

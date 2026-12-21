@@ -40,12 +40,17 @@ predicate_dist_different(x) = abs(x[1] - x[2]) ≠ abs(x[3] - x[4])
 
 @testitem "Dist different (intension)" tags=[:usual, :constraints, :intension] begin
     c = USUAL_CONSTRAINTS[:dist_different] |> concept
-    e = USUAL_CONSTRAINTS[:dist_different] |> error_f
-    vs = Constraints.concept_vs_error
+    e = USUAL_CONSTRAINTS[:dist_different] |> penalty_f
+    vs = Constraints.concept_vs_penalty
 
     @test c([1, 2, 3, 3])
     @test !c([1, 2, 3, 4])
 
     @test vs(c, e, [1, 2, 3, 4])
     @test vs(c, e, [1, 2, 3, 3])
+
+    penalty = penalty_f(:dist_different, :pair_distance_collision)
+    @test penalty([1, 2, 3, 4]) == 1.0
+    @test penalty([1, 2, 3, 3]) == 0.0
+    @test_throws DimensionMismatch penalty([1, 2, 3])
 end

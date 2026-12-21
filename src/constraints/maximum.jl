@@ -32,8 +32,8 @@ xcsp_maximum(; list, condition) = condition[1](maximum(list), condition[2])
 
 @testitem "Maximum" tags=[:usual, :constraints, :maximum] begin
     c = USUAL_CONSTRAINTS[:maximum] |> concept
-    e = USUAL_CONSTRAINTS[:maximum] |> error_f
-    vs = Constraints.concept_vs_error
+    e = USUAL_CONSTRAINTS[:maximum] |> penalty_f
+    vs = Constraints.concept_vs_penalty
 
     @test c([1, 2, 3, 4, 5]; op = ==, val = 5)
     @test !c([1, 2, 3, 4, 5]; op = ==, val = 6)

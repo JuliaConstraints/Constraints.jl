@@ -62,7 +62,7 @@ function xcsp_extension(; list, supports = nothing, conflicts = nothing)
     return xcsp_extension(list, supports, conflicts)
 end
 
-function concept_extension(x, pair_vars::Vector{Vector{T}}) where {T <: Number}
+function concept_extension(x, pair_vars::AbstractVector{<:AbstractVector})
     return xcsp_extension(list = x, supports = pair_vars)
 end
 
@@ -80,12 +80,12 @@ end
 
 @testitem "Extension" tags=[:usual, :constraints, :extension] begin
     c = USUAL_CONSTRAINTS[:extension] |> concept
-    e = USUAL_CONSTRAINTS[:extension] |> error_f
+    e = USUAL_CONSTRAINTS[:extension] |> penalty_f
     c_supports = USUAL_CONSTRAINTS[:supports] |> concept
-    e_supports = USUAL_CONSTRAINTS[:supports] |> error_f
+    e_supports = USUAL_CONSTRAINTS[:supports] |> penalty_f
     c_conflicts = USUAL_CONSTRAINTS[:conflicts] |> concept
-    e_conflicts = USUAL_CONSTRAINTS[:conflicts] |> error_f
-    vs = Constraints.concept_vs_error
+    e_conflicts = USUAL_CONSTRAINTS[:conflicts] |> penalty_f
+    vs = Constraints.concept_vs_penalty
 
     @test c([1, 2, 3, 4, 5]; pair_vars = [[1, 2, 3, 4, 5]])
     @test c(
@@ -97,6 +97,10 @@ end
     @test !c_supports([1, 2, 3, 4, 5]; pair_vars = [[1, 2, 1, 4, 5], [1, 2, 3, 5, 5]])
     @test c_conflicts([1, 2, 3, 4, 5]; pair_vars = [[1, 2, 1, 4, 5], [1, 2, 3, 5, 5]])
     @test !c_conflicts([1, 2, 3, 4, 5]; pair_vars = [[1, 2, 3, 4, 5]])
+    @test c_supports(["red", "blue"];
+        pair_vars = [["red", "blue"], ["blue", "red"]])
+    @test c_conflicts(["red", "blue"];
+        pair_vars = [["blue", "red"]])
 
     @test vs(c, e, [1, 2, 3, 4, 5]; pair_vars = [[1, 2, 3, 4, 5]])
     @test vs(
