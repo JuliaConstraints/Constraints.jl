@@ -57,8 +57,8 @@ end
 
 @testitem "Element" tags=[:usual, :constraints, :element] begin
     c = USUAL_CONSTRAINTS[:element] |> concept
-    e = USUAL_CONSTRAINTS[:element] |> error_f
-    vs = Constraints.concept_vs_error
+    e = USUAL_CONSTRAINTS[:element] |> penalty_f
+    vs = Constraints.concept_vs_penalty
 
     @test c([1, 2, 3, 4, 5]; id = 1, val = 1)
     @test !c([1, 2, 3, 4, 5]; id = 1, val = 2)

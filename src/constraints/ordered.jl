@@ -90,8 +90,8 @@ end
 
 @testitem "Ordered" tags=[:usual, :constraints, :ordered] begin
     c = USUAL_CONSTRAINTS[:ordered] |> concept
-    e = USUAL_CONSTRAINTS[:ordered] |> error_f
-    vs = Constraints.concept_vs_error
+    e = USUAL_CONSTRAINTS[:ordered] |> penalty_f
+    vs = Constraints.concept_vs_penalty
 
     @test c([1, 2, 3, 4, 4]; op = ≤)
     @test c([1, 2, 3, 4, 5]; op = <)
