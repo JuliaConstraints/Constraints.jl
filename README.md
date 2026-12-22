@@ -48,18 +48,36 @@ It provides the following features:
 - For each constraint `c`, the following properties
   - arguments length
   - concept (predicate the variables compliance with `c`)
-  - error (a function that evaluate how much `c` is violated)
+  - penalty (a function that evaluate how much `c` is violated)
   - parameters length
   - known symmetries of `c`
-- A learning function using `CompositionalNetworks.jl`. If no error function is given when instantiating `c`, it will check the existence of a composition related to `c` and set the error to it.
+- A learning function using `CompositionalNetworks.jl`. If no penalty function is given when instantiating `c`, it will check the existence of a composition related to `c` and set the penalty to it.
 
 ## Contributing
 
 Contributions to this package are more than welcome and can be arbitrarily, and not exhaustively, split as follows:
 - Adding new constraints and symmetries
-- Adding new ICNs to learn error of existing constraints
+- Adding new ICNs to learn penalties for existing constraints
 - Creating other compositional networks which target other kind of constraints
 - Just making stuff better, faster, user-friendlier, etc.
 
 ### Contact
 Do not hesitate to contact me (@azzaare) or other members of JuliaConstraints on GitHub (file an issue), the julialang discourse forum, the julialang slack channel, the julialang zulip server, or the Human of Julia (HoJ) discord server.
+
+## Score a replacement without committing it
+
+```julia
+using Constraints
+
+state = initialize_invariant(Constraints.make_penalty(:all_different), [1, 2, 3])
+move = InvariantChange(1, 1, 2)
+@assert candidate_value(state, move) == 1.0
+@assert invariant_value(state) == 0.0
+commit_changes!(state, move)
+@assert invariant_value(state) == 1.0
+```
+
+The invariant owns its frequency table. One or two replacements read the counts
+without inserting prospective values. Supply the actual old value at each
+position. Reuse the state for successive moves and prepare a separate state
+for each independent search.

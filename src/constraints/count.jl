@@ -68,17 +68,17 @@ end
 ## SECTION - Test Items
 @testitem "Count" tags=[:usual, :constraints, :count] begin
     c = USUAL_CONSTRAINTS[:count] |> concept
-    e = USUAL_CONSTRAINTS[:count] |> error_f
-    vs = Constraints.concept_vs_error
+    e = USUAL_CONSTRAINTS[:count] |> penalty_f
+    vs = Constraints.concept_vs_penalty
 
     c_at_least = USUAL_CONSTRAINTS[:at_least] |> concept
-    e_at_least = USUAL_CONSTRAINTS[:at_least] |> error_f
+    e_at_least = USUAL_CONSTRAINTS[:at_least] |> penalty_f
 
     c_at_most = USUAL_CONSTRAINTS[:at_most] |> concept
-    e_at_most = USUAL_CONSTRAINTS[:at_most] |> error_f
+    e_at_most = USUAL_CONSTRAINTS[:at_most] |> penalty_f
 
     c_exactly = USUAL_CONSTRAINTS[:exactly] |> concept
-    e_exactly = USUAL_CONSTRAINTS[:exactly] |> error_f
+    e_exactly = USUAL_CONSTRAINTS[:exactly] |> penalty_f
 
     @test c([2, 1, 4, 3]; vals = [1, 2, 3, 4], op = ≥, val = 2) &&
           c_at_least([2, 1, 4, 3]; vals = [1, 2, 3, 4], val = 2)

@@ -50,8 +50,8 @@ xcsp_regular(; list, automaton) = accept(automaton, list)
     using Test
 
     c = USUAL_CONSTRAINTS[:regular] |> concept
-    e = USUAL_CONSTRAINTS[:regular] |> error_f
-    vs = Constraints.concept_vs_error
+    e = USUAL_CONSTRAINTS[:regular] |> penalty_f
+    vs = Constraints.concept_vs_penalty
 
     states = Dict(
         (:a, 0) => :a,

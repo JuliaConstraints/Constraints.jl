@@ -11,6 +11,76 @@ Adding a new constraint is as simple as defining a new function with the same na
 """
 const USUAL_CONSTRAINTS = Dict{Symbol, Constraint}()
 
+"""Versioned semantic description layered over a compatible `Constraint` implementation."""
+struct ConstraintSpec{C <: Constraint}
+    identity::Symbol
+    version::VersionNumber
+    implementation::C
+    schemas::Vector{Dict{Symbol, Bool}}
+    capabilities::NamedTuple
+    external_names::NamedTuple
+end
+
+"""Versioned semantic specifications indexed by stable constraint identity."""
+const CONSTRAINT_SPECS = Dict{Symbol, Vector{ConstraintSpec}}()
+
+function _xcsp3_name(identity::Symbol)
+    parts = split(String(identity), '_')
+    return first(parts) * join(uppercasefirst.(parts[2:end]))
+end
+
+"""Register one version of a constraint's semantic schema and capabilities."""
+function register_constraint_spec!(identity::Symbol, implementation::Constraint;
+        version::VersionNumber = v"1.0.0", schemas = implementation.params,
+        capabilities = (parse = true, solve = true, validate = true,
+            incremental = supports_incremental(penalty_f(implementation))),
+        external_names = (xcsp3 = _xcsp3_name(identity), catalog = String(identity)))
+    versions = get!(CONSTRAINT_SPECS, identity, ConstraintSpec[])
+    any(spec -> spec.version == version, versions) &&
+        throw(ArgumentError("constraint :$identity already has specification version $version"))
+    spec = ConstraintSpec(identity, version, implementation,
+        [copy(schema) for schema in schemas], capabilities, external_names)
+    push!(versions, spec)
+    sort!(versions; by = spec -> spec.version)
+    return spec
+end
+
+function _register_constraint_schema!(identity, implementation, schema)
+    versions = get(CONSTRAINT_SPECS, identity, nothing)
+    if isnothing(versions)
+        register_constraint_spec!(identity, implementation; schemas = [schema])
+    else
+        spec = only(filter(candidate -> candidate.version == v"1.0.0", versions))
+        push!(spec.schemas, copy(schema))
+    end
+    return nothing
+end
+
+"""Return the latest, or an explicitly versioned, semantic specification."""
+function constraint_spec(identity::Symbol; version::Union{Nothing, VersionNumber} = nothing)
+    versions = get(CONSTRAINT_SPECS, identity, nothing)
+    isnothing(versions) && throw(KeyError(identity))
+    isnothing(version) && return last(versions)
+    index = findfirst(spec -> spec.version == version, versions)
+    isnothing(index) && throw(KeyError((identity, version)))
+    return versions[index]
+end
+
+"""Return the stable semantic identity of a specification or registered symbol."""
+semantic_id(spec::ConstraintSpec) = spec.identity
+semantic_id(identity::Symbol) = constraint_spec(identity).identity
+
+function _refresh_constraint_spec_capabilities!()
+    for versions in values(CONSTRAINT_SPECS), index in eachindex(versions)
+        spec = versions[index]
+        capabilities = merge(spec.capabilities,
+            (incremental = supports_incremental(penalty_f(spec.implementation)),))
+        versions[index] = ConstraintSpec(spec.identity, spec.version, spec.implementation,
+            spec.schemas, capabilities, spec.external_names)
+    end
+    return nothing
+end
+
 """
     describe(constraints::Dict{Symbol,Constraint}=USUAL_CONSTRAINTS; width=150)
 
@@ -58,12 +128,16 @@ Return the parameters of the constraint `s` in `constraints_dict`.
 extract_parameters(:all_different)
 ```
 """
-function ConstraintCommons.extract_parameters(
+function extract_parameters(
         s::Symbol,
         constraints_dict = USUAL_CONSTRAINTS;
         parameters = ConstraintCommons.USUAL_CONSTRAINT_PARAMETERS
 )
     return ConstraintCommons.extract_parameters(concept(constraints_dict[s]); parameters)
+end
+
+function extract_parameters(f::Function; parameters = USUAL_CONSTRAINT_PARAMETERS)
+    return ConstraintCommons.extract_parameters(f; parameters)
 end
 
 """
@@ -76,9 +150,9 @@ Here's a step-by-step explanation of what the macro does:
 2. It then calls the shrink_concept function on the symbol to get a simplified version of the concept symbol.
 3. It initializes a dictionary defaults to store whether each keyword argument of the concept has a default value or not.
 4. It checks if the expression has more than two arguments. If it does, it means that there are keyword arguments present. It then loops over these keyword arguments. If a keyword argument is a symbol, it means it doesn't have a default value, so it adds an entry to the defaults dictionary with the keyword argument as the key and false as the value. If a keyword argument is not a symbol, it means it has a default value, so it adds an entry to the defaults dictionary with the keyword argument as the key and true as the value.
-5. It calls the make_error function on the simplified concept symbol to generate an error function for the constraint.
+5. It calls the make_penalty function on the simplified concept symbol to generate a penalty function for the constraint.
 6. It evaluates the input expression to get the concept function.
-7. It checks if the USUAL_CONSTRAINTS dictionary already contains an entry for the simplified concept symbol. If it does, it adds the defaults dictionary to the parameters of the existing constraint. If it doesn't, it creates a new constraint with the concept function, a description, the error function, and the defaults dictionary as the parameters, and adds it to the USUAL_CONSTRAINTS dictionary.
+7. It checks if the USUAL_CONSTRAINTS dictionary already contains an entry for the simplified concept symbol. If it does, it adds the defaults dictionary to the parameters of the existing constraint. If it doesn't, it creates a new constraint with the concept function, a description, the penalty function, and the defaults dictionary as the parameters, and adds it to the USUAL_CONSTRAINTS dictionary.
 
 This macro is used to make it easier to define and update constraints in a consistent and possibly automated way.
 
@@ -109,19 +183,22 @@ macro usual(ex::Expr)
         end
     end
 
-    error = make_error(c)
     concept = eval(ex)
+    penalty = make_penalty(c, concept)
     if haskey(USUAL_CONSTRAINTS, c)
         push!(USUAL_CONSTRAINTS[c].params, defaults)
     else # Enter new constraint
         ds = symcon(:description, c)
-        description = isdefined(Constraints, ds) ? eval(ds) : "No given description!"
+        description = isdefined(Constraints, ds) ? getfield(Constraints, ds) :
+                      "No given description!"
 
         params = [defaults]
-        cons = Constraint(; concept, description, error, params)
+        cons = Constraint(; concept, description, penalty, params)
 
         push!(USUAL_CONSTRAINTS, c => cons)
     end
+
+    _register_constraint_schema!(c, USUAL_CONSTRAINTS[c], defaults)
 
     return nothing
 end
@@ -164,6 +241,18 @@ function constraints_parameters(C = USUAL_CONSTRAINTS)
 
     sort!(df)
 
+    @static if pkgversion(PrettyTables) >= v"3"
+        highlighter = TextHighlighter((_, row, _) -> iseven(row);
+            background = :bright_blue, foreground = :black)
+        style = TextTableStyle(;
+            first_line_column_label = Face(; foreground = :yellow, weight = :bold))
+        return pretty_table(df;
+            highlighters = [highlighter], style,
+            title = "Available parameters per constraint (× -> required, o -> optional)",
+            fit_table_in_display_horizontally = false,
+            fit_table_in_display_vertically = false)
+    end
+
     hl_odd = Highlighter(
         f = (data, i, j) -> i % 2 == 0,
         crayon = Crayon(background = :light_blue, foreground = :black)
@@ -177,6 +266,25 @@ function constraints_parameters(C = USUAL_CONSTRAINTS)
         show_subheader = false,
         crop = :none
     )
+end
+
+@testitem "Versioned semantic constraint registry" tags=[:usual, :registry] begin
+    import Test: @test, @test_throws
+
+    all_different = constraint_spec(:all_different)
+    sum_spec = constraint_spec(:sum; version = v"1.0.0")
+    no_overlap = constraint_spec(:no_overlap)
+    @test semantic_id(all_different) == :all_different
+    @test all_different.external_names.xcsp3 == "allDifferent"
+    @test any(schema -> get(schema, :val, true) == false, sum_spec.schemas)
+    @test no_overlap.external_names.xcsp3 == "noOverlap"
+    @test no_overlap.capabilities.incremental
+    @test all(
+        spec -> spec.capabilities.parse && spec.capabilities.solve &&
+                    spec.capabilities.validate,
+        (all_different, sum_spec, no_overlap))
+    @test_throws KeyError constraint_spec(:not_registered)
+    @test_throws KeyError constraint_spec(:sum; version = v"99.0.0")
 end
 
 """
@@ -201,14 +309,18 @@ function constraints_descriptions(C = USUAL_CONSTRAINTS)
 
     sort!(df)
 
-    hl_odd = Highlighter(
-        f = (data, i, j) -> i % 2 == 0,
-        crayon = Crayon(background = :light_blue)
-    )
+    @static if pkgversion(PrettyTables) >= v"3"
+        style = TextTableStyle(;
+            first_line_column_label = Face(; foreground = :yellow, weight = :bold))
+        table_format = TextTableFormat(; horizontal_lines_at_data_rows = :all)
+        return pretty_table(df; style, table_format, alignment = :l,
+            auto_wrap = true, line_breaks = true, fixed_data_column_widths = [0, 80],
+            fit_table_in_display_horizontally = false,
+            fit_table_in_display_vertically = false)
+    end
 
     return pretty_table(
         df;
-        # highlighters = hl_odd,
         header_crayon = crayon"yellow bold",
         autowrap = true,
         linebreaks = true,
@@ -244,7 +356,7 @@ concept(s::Symbol) = concept(USUAL_CONSTRAINTS[s])
     using Constraints
     using Test
 
-    import Constraints: concept_vs_error
+    import Constraints: concept_vs_penalty
 
     domains = fill(domain(0:3), 4)
     dom_bool = fill(domain([false, true]), 4)
@@ -259,7 +371,7 @@ concept(s::Symbol) = concept(USUAL_CONSTRAINTS[s])
                     occursin("Bool", Base.arg_decl_parts(methods(c.concept)[id])[2][2][2]) ?
                     dom_bool : domains,
                 )
-                @test concept_vs_error(c.concept, c.error, x; params...)
+                @test concept_vs_penalty(c.concept, c.penalty, x; params...)
             end
         end
         symmetries(c)

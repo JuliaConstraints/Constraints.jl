@@ -50,8 +50,8 @@ concept_all_equal(x, ::Nothing) = xcsp_all_equal(list = x)
 ## SECTION - Test Items
 @testitem "All Equal" tags=[:usual, :constraints, :all_equal] begin
     c = USUAL_CONSTRAINTS[:all_equal] |> concept
-    e = USUAL_CONSTRAINTS[:all_equal] |> error_f
-    vs = Constraints.concept_vs_error
+    e = USUAL_CONSTRAINTS[:all_equal] |> penalty_f
+    vs = Constraints.concept_vs_penalty
 
     @test c([0, 0, 0, 0])
     @test !c([1, 2, 3, 4])

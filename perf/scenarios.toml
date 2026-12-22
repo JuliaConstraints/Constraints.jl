@@ -1,0 +1,43 @@
+schema_version = "perfchecker-scenario-catalog/1"
+root = "."
+
+[[scenarios]]
+id = "all-different-standard"
+allocation_sample_rate = 0.001
+source = "all_different.jl"
+factory = "AllDifferentCases.make_case"
+requirements = ["Constraints"]
+repeatable = true
+collectors = ["benchmark", "chairmark", "profile_alloc"]
+[scenarios.parameters]
+operation = "standard"
+
+[[scenarios]]
+id = "all-different-single"
+source = "all_different.jl"
+factory = "AllDifferentCases.make_case"
+requirements = ["Constraints"]
+repeatable = true
+collectors = ["benchmark", "chairmark", "profile_alloc"]
+[scenarios.parameters]
+operation = "single"
+
+[[scenarios]]
+id = "all-different-multiple"
+source = "all_different.jl"
+factory = "AllDifferentCases.make_case"
+requirements = ["Constraints"]
+repeatable = true
+collectors = ["benchmark", "chairmark", "profile_alloc"]
+[scenarios.parameters]
+operation = "multiple"
+
+[[scenarios]]
+id = "all-different-commit-revert"
+source = "all_different.jl"
+factory = "AllDifferentCases.make_case"
+requirements = ["Constraints"]
+repeatable = true
+collectors = ["benchmark", "chairmark", "profile_alloc"]
+[scenarios.parameters]
+operation = "commit_revert"
