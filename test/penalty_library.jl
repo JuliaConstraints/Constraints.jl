@@ -23,6 +23,8 @@ using Test, Constraints
         loaded = load_penalties(file)
         @test select_penalty(loaded, :all_different; arity = 3).evaluator === p
         @test select_penalty(loaded, :all_different; arity = 2).arity == 2
+        write(file, "format = true\npenalties = []")
+        @test_throws ArgumentError load_penalties(file)
         write(file, "format = 2")
         @test_throws ArgumentError load_penalties(file)
         register_penalty!(library, :all_different, :opaque, x -> 0.0)

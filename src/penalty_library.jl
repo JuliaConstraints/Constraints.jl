@@ -183,10 +183,12 @@ function _validate_penalty_record(r)
         "preparation_cost", "evaluation_cost", "memory", "reference", "composition")
     all(k -> k in allowed, keys(r)) || throw(ArgumentError("unknown penalty field"))
     get(r, "preferred", nothing) isa Bool || throw(ArgumentError("invalid preference"))
-    get(r, "memory", nothing) isa Int || throw(ArgumentError("invalid memory estimate"))
-    get(r, "arity", 0) isa Int || throw(ArgumentError("invalid arity"))
+    memory = get(r, "memory", nothing)
+    memory isa Int64 && 0 <= memory <= typemax(Int) ||
+        throw(ArgumentError("invalid memory estimate"))
+    get(r, "arity", Int64(0)) isa Int64 || throw(ArgumentError("invalid arity"))
     for field in ("preparation_cost", "evaluation_cost")
-        get(r, field, nothing) isa Union{Float64, Int} ||
+        get(r, field, nothing) isa Union{Float64, Int64} ||
             throw(ArgumentError("invalid cost estimate"))
     end
     sig = get(r, "signature", nothing)
@@ -208,7 +210,7 @@ end
 """Load a new library from versioned data using only registered profiles and ICN primitives."""
 function load_penalties(path::AbstractString)
     data = TOML.parsefile(path)
-    get(data, "format", nothing) === 1 ||
+    get(data, "format", nothing) === Int64(1) ||
         throw(ArgumentError("unsupported penalty library"))
     length(data) == 2 && get(data, "penalties", nothing) isa AbstractVector ||
         throw(ArgumentError("invalid penalty library contents"))
